@@ -1,5 +1,6 @@
 package apiserver
 
 type Config struct {
-	Addr string
+	Addr        string
+	DatabaseURL string
 }

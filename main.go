@@ -6,7 +6,8 @@ import (
 )
 
 var config = apiserver.Config{
-	Addr: ":8080",
+	Addr:        ":8080",
+	DatabaseURL: "",
 }
 
 func main() {

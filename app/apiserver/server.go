@@ -1,17 +1,20 @@
 package apiserver
 
 import (
+	"gowebuiystu/app/store/sqlstore"
 	"io"
 	"net/http"
 )
 
 type server struct {
 	router *http.ServeMux
+	store  *sqlstore.Store
 }
 
-func NewServer() *server {
+func NewServer(db *sqlstore.Store) *server {
 	s := &server{
 		router: http.NewServeMux(),
+		store:  db,
 	}
 
 	s.configurate()
