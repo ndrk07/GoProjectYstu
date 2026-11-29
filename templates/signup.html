@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <title>Start page</title>
+    </head>
+
+    <body>
+        <form action="signup" method="POST">
+            {{if .}}
+                <div style="background-color: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 15px; border-radius: 4px;">
+                {{.}}
+                </div>
+            {{end}}
+            <div>
+                <label for="name">Name</label>
+                <input type="text" name="name" required>
+            </div>
+            <div>
+                <label for="pw">Password</label>
+                <input type="password" name="pw" required>
+            </div>
+            <div>
+                <label for="pw_ag">Repeat Password</label>
+                <input type="password" name="pw_ag" required>
+            </div>
+            <input type="submit" value="Sign Up" /><br>
+            <a href="signin">or Sign in</a>
+        </form>
+    </body>
+</html>

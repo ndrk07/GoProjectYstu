@@ -7,7 +7,7 @@ import (
 
 var config = apiserver.Config{
 	Addr:        ":8080",
-	DatabaseURL: "",
+	DatabaseURL: "postgres://postgres:an101978@127.0.0.1:5432/users?sslmode=disable",
 }
 
 func main() {

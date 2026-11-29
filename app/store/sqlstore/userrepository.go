@@ -16,21 +16,23 @@ func (r *UserRepository) Create(u *model.User) error {
 	}
 
 	return r.store.db.QueryRow(
-		"INSERT INTO users (name, encrypted_password) VALUES ($1, $2) RETURNING id",
+		"INSERT INTO users (name, encrypted_password, role) VALUES ($1, $2, $3) RETURNING id",
 		u.Name,
 		u.EncryptedPassword,
+		u.Role,
 	).Scan(&u.ID)
 }
 
 func (r *UserRepository) FindByName(name string) (*model.User, error) {
 	u := &model.User{}
 	if err := r.store.db.QueryRow(
-		"SELECT id, name, encrypted_password FROM users WHERE name = $1",
+		"SELECT id, name, encrypted_password, role FROM users WHERE name = $1",
 		name,
 	).Scan(
 		&u.ID,
 		&u.Name,
 		&u.EncryptedPassword,
+		&u.Role,
 	); err != nil {
 		return nil, err
 	}

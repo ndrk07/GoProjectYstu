@@ -3,15 +3,17 @@ package apiserver
 import (
 	"database/sql"
 	"gowebuiystu/app/store/sqlstore"
-	"log"
 	"net/http"
+
+	_ "github.com/lib/pq"
 )
 
 func StartServer(cfg Config) error {
 	db, err := NewDB(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
+	defer db.Close()
 
 	store := sqlstore.New(db)
 
