@@ -39,3 +39,20 @@ func (r *UserRepository) FindByName(name string) (*model.User, error) {
 
 	return u, nil
 }
+
+func (r *UserRepository) Find(id int) (*model.User, error) {
+	u := &model.User{}
+	if err := r.store.db.QueryRow(
+		"SELECT id, name, encrypted_password, role FROM users WHERE id = $1",
+		id,
+	).Scan(
+		&u.ID,
+		&u.Name,
+		&u.EncryptedPassword,
+		&u.Role,
+	); err != nil {
+		return nil, err
+	}
+
+	return u, nil
+}

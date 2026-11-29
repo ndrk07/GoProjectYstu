@@ -5,6 +5,8 @@ import (
 	"gowebuiystu/app/store/sqlstore"
 	"net/http"
 
+	"github.com/gorilla/sessions"
+
 	_ "github.com/lib/pq"
 )
 
@@ -17,9 +19,13 @@ func StartServer(cfg Config) error {
 
 	store := sqlstore.New(db)
 
-	srv := NewServer(store)
+	sessionStore := sessions.NewCookieStore([]byte(cfg.SessionKey))
 
-	return http.ListenAndServe(cfg.Addr, srv.router)
+	srv := NewServer(store, sessionStore)
+
+	globalSrv := srv.middlewareAuth(srv.router)
+
+	return http.ListenAndServe(cfg.Addr, globalSrv)
 }
 
 func NewDB(dbURL string) (*sql.DB, error) {

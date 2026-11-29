@@ -1,23 +1,33 @@
 package apiserver
 
 import (
+	"context"
+	"errors"
 	"gowebuiystu/app/model"
 	"gowebuiystu/app/store/sqlstore"
 	"html/template"
-	"io"
 	"log"
 	"net/http"
+
+	"github.com/gorilla/sessions"
+)
+
+const (
+	sessionName      = "ystuwebui"
+	ctxKeyUser  int8 = iota
 )
 
 type server struct {
-	router *http.ServeMux
-	store  *sqlstore.Store
+	router       *http.ServeMux
+	store        *sqlstore.Store
+	sessionStore sessions.Store
 }
 
-func NewServer(db *sqlstore.Store) *server {
+func NewServer(db *sqlstore.Store, sessionStore sessions.Store) *server {
 	s := &server{
-		router: http.NewServeMux(),
-		store:  db,
+		router:       http.NewServeMux(),
+		store:        db,
+		sessionStore: sessionStore,
 	}
 
 	s.configurate()
@@ -29,12 +39,48 @@ func (s *server) configurate() {
 	s.router.HandleFunc("/", s.handleStart())
 	s.router.HandleFunc("/signup", s.handleSignUp())
 	s.router.HandleFunc("/signin", s.handleSignIn())
+	s.router.HandleFunc("/logout", s.handleLogout())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, "hello")
+	tmpl, err := template.ParseFiles("templates/mainpage.html")
+	if err != nil {
+		log.Println(err)
+		return nil
 	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		data := map[string]any{
+			"IsAuthenticated": ok,
+			"User":            u,
+		}
+
+		if err := tmpl.Execute(w, data); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// middleware to check autorization
+func (s *server) middlewareAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var currentUser any = 0
+		session, err := s.sessionStore.Get(r, sessionName)
+		if err != nil {
+			http.Error(w, "Error server read session", http.StatusInternalServerError)
+		}
+
+		id, ok := session.Values["user_id"]
+		if ok {
+			u, err := s.store.User().Find(id.(int))
+			if err == nil {
+				currentUser = u
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKeyUser, currentUser)))
+	})
 }
 
 func (s *server) handleSignUp() http.HandlerFunc {
@@ -61,7 +107,7 @@ func (s *server) handleSignUp() http.HandlerFunc {
 			}
 
 			if req.password != req.repeatPassword {
-				s.errorTmpl(w, tmpl, "Passwords must be same and bigger than 8")
+				s.errorTmpl(w, tmpl, errors.New("Passwords must be same and bigger than 8"))
 				return
 			}
 
@@ -78,7 +124,12 @@ func (s *server) handleSignUp() http.HandlerFunc {
 			u.Sanitize()
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		} else {
-			if err := tmpl.Execute(w, nil); err != nil {
+			_, ok := r.Context().Value(ctxKeyUser).(*model.User)
+			data := map[string]any{
+				"IsAuthenticated": ok,
+				"HaveError":       nil,
+			}
+			if err := tmpl.Execute(w, data); err != nil {
 				log.Println(err)
 				return
 			}
@@ -107,13 +158,30 @@ func (s *server) handleSignIn() http.HandlerFunc {
 
 			u, err := s.store.User().FindByName(req.name)
 			if err != nil || !u.ComparePassword(req.password) {
-				s.errorTmpl(w, tmpl, "Autorization error")
+				s.errorTmpl(w, tmpl, errors.New("Autorization error"))
+				return
+			}
+
+			session, err := s.sessionStore.Get(r, sessionName)
+			if err != nil {
+				http.Error(w, "Session error", http.StatusInternalServerError)
+				return
+			}
+
+			session.Values["user_id"] = u.ID
+			if err := s.sessionStore.Save(r, w, session); err != nil {
+				http.Error(w, "Session save error", http.StatusInternalServerError)
 				return
 			}
 
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		} else {
-			if err := tmpl.Execute(w, nil); err != nil {
+			_, ok := r.Context().Value(ctxKeyUser).(*model.User)
+			data := map[string]any{
+				"IsAuthenticated": ok,
+				"HaveError":       nil,
+			}
+			if err := tmpl.Execute(w, data); err != nil {
 				log.Println(err)
 				return
 			}
@@ -121,8 +189,32 @@ func (s *server) handleSignIn() http.HandlerFunc {
 	}
 }
 
-func (s *server) errorTmpl(w http.ResponseWriter, tmpl *template.Template, err string) {
-	if err := tmpl.Execute(w, err); err != nil {
+func (s *server) handleLogout() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		session, err := s.sessionStore.Get(r, sessionName)
+		if err != nil {
+			http.Error(w, "Error get session", http.StatusInternalServerError)
+			return
+		}
+
+		delete(session.Values, "user_id")
+		session.Options.MaxAge = -1
+
+		if err := s.sessionStore.Save(r, w, session); err != nil {
+			http.Error(w, "Session save error", http.StatusInternalServerError)
+			return
+		}
+
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+}
+
+func (s *server) errorTmpl(w http.ResponseWriter, tmpl *template.Template, err error) {
+	data := map[string]any{
+		"HaveError": err,
+	}
+
+	if err := tmpl.Execute(w, data); err != nil {
 		log.Println(err)
 		return
 	}
