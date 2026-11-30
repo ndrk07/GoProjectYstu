@@ -3,9 +3,10 @@ package sqlstore
 import "database/sql"
 
 type Store struct {
-	db                *sql.DB
-	userRepository    *UserRepository
-	productRepository *ProductRepository
+	db                   *sql.DB
+	userRepository       *UserRepository
+	productRepository    *ProductRepository
+	basketItemRepository *BasketItemRepository
 }
 
 func New(db *sql.DB) *Store {
@@ -34,4 +35,15 @@ func (s *Store) Product() *ProductRepository {
 		store: s,
 	}
 	return s.productRepository
+}
+
+func (s *Store) BasketItem() *BasketItemRepository {
+	if s.basketItemRepository != nil {
+		return s.basketItemRepository
+	}
+
+	s.basketItemRepository = &BasketItemRepository{
+		store: s,
+	}
+	return s.basketItemRepository
 }
