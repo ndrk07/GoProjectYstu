@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"gowebuiystu/app/model"
 	"gowebuiystu/app/store/sqlstore"
@@ -40,6 +41,9 @@ func (s *server) configurate() {
 	s.router.HandleFunc("/signup", s.handleSignUp())
 	s.router.HandleFunc("/signin", s.handleSignIn())
 	s.router.HandleFunc("/logout", s.handleLogout())
+
+	s.router.HandleFunc("/catalog", s.handleCatalog())
+	s.router.HandleFunc("/api/products", s.handleGetCatalog())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
@@ -81,6 +85,38 @@ func (s *server) middlewareAuth(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKeyUser, currentUser)))
 	})
+}
+
+// see catalog
+func (s *server) handleCatalog() http.HandlerFunc {
+	tmpl, err := template.ParseFiles("templates/catalog.html")
+	if err != nil {
+		log.Println(err)
+		return nil
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// get catalog
+func (s *server) handleGetCatalog() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		products, err := s.store.Product().GetAllProducts()
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(products); err != nil {
+			log.Println(err)
+			return
+		}
+	}
 }
 
 func (s *server) handleSignUp() http.HandlerFunc {

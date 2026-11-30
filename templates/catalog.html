@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Каталог товаров</title>
+</head>
+<body>
+
+    <header align="right">
+        <a href="#cart">Корзина (<span id="count">0</span>)</a>
+    </header>
+    <hr>
+
+    <main>
+        <h1>Каталог товаров</h1>
+        <!-- Сюда JS подставит товары из базы -->
+        <div id="catalog">Загрузка товаров...</div>
+    </main>
+
+    <script>
+        let count = 0;
+        function add() {
+            count++;
+            document.getElementById('count').textContent = count;
+        }
+
+        // Функция загрузки товаров с бэкенда
+        async function loadProducts() {
+            const response = await fetch('/api/products');
+            const products = await response.json();
+
+            const catalog = document.getElementById('catalog');
+            catalog.innerHTML = ''; // очищаем надпись "Загрузка..."
+
+            // Проходим по каждому товару из БД и создаем разметку
+            products.forEach(item => {
+                catalog.innerHTML += `
+                    <div>
+                        <h3>${item.name}</h3>
+                        <p>Цена: ${item.price} ₽</p>
+                        <button onclick="add()">В корзину</button>
+                    </div>
+                    <hr>
+                `;
+            });
+        }
+
+        // Запускаем загрузку при открытии страницы
+        loadProducts();
+    </script>
+
+</body>
+</html>

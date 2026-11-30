@@ -3,10 +3,10 @@ package model
 import validation "github.com/go-ozzo/ozzo-validation/v4"
 
 type Product struct {
-	ID       int
-	Name     string
-	Quantity int
-	Price    float64
+	ID       int     `json:"id"`
+	Name     string  `json:"name"`
+	Quantity int     `json:"quantity"`
+	Price    float64 `json:"price"`
 }
 
 func (p *Product) Validate() error {
