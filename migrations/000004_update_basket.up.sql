@@ -1,0 +1,1 @@
+ALTER TABLE basket ADD CONSTRAINT unique_product UNIQUE (product_id);

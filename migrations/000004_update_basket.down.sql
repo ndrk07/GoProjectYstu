@@ -1,0 +1,1 @@
+ALTER TABLE basket DROP CONSTRAINT unique_product;

@@ -18,6 +18,10 @@ const (
 	ctxKeyUser  int8 = iota
 )
 
+var (
+	errAutorization = errors.New("Autorization error")
+)
+
 type server struct {
 	router       *http.ServeMux
 	store        *sqlstore.Store
@@ -44,6 +48,8 @@ func (s *server) configurate() {
 
 	s.router.HandleFunc("/catalog", s.handleCatalog())
 	s.router.HandleFunc("/api/products", s.handleGetCatalog())
+
+	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
@@ -116,6 +122,42 @@ func (s *server) handleGetCatalog() http.HandlerFunc {
 			log.Println(err)
 			return
 		}
+	}
+}
+
+// add product in cart
+func (s *server) handleAddCart() http.HandlerFunc {
+
+	type requestCart struct {
+		ProductID int `json:"product_id"`
+		Quantity  int `json:"quantity"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		req := &requestCart{}
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+
+		b := &model.BasketItem{
+			User_id:    u.ID,
+			Product_id: req.ProductID,
+			Quantity:   req.Quantity,
+		}
+
+		if err := s.store.BasketItem().Create(b); err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusCreated)
 	}
 }
 
