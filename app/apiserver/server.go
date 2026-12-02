@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"gowebuiystu/app/model"
@@ -9,6 +10,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 
 	"github.com/gorilla/sessions"
 )
@@ -52,6 +54,7 @@ func (s *server) configurate() {
 	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
 	s.router.HandleFunc("GET /api/cart", s.handleViewCart())
+	s.router.HandleFunc("PUT /api/cart/{id}", s.handleUpdateCart())
 
 	s.router.HandleFunc("/order", s.handleOrder())
 	// s.router.HandleFunc("GET /api/orders/{id}", s.handleViewOrder())
@@ -202,6 +205,48 @@ func (s *server) handleViewCart() http.HandlerFunc {
 			log.Println(err)
 			return
 		}
+	}
+}
+
+// update cart
+func (s *server) handleUpdateCart() http.HandlerFunc {
+	type request struct {
+		Quantity int `json:"quantity"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		product_id, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		req := &request{}
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+		if req.Quantity < 1 {
+			http.Error(w, "quantity < 1 error", http.StatusBadRequest)
+			return
+		}
+
+		if err := s.store.BasketItem().Update(u.ID, product_id, req.Quantity); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				http.Error(w, "Product not in cart!", http.StatusNotFound)
+				return
+			}
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
 	}
 }
 

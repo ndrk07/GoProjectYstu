@@ -52,7 +52,17 @@
                 container.innerHTML += `
                     <div>
                         <h3>${item.name}</h3>
-                        <p>Цена: ${item.price} ₽ × ${item.quantity} шт. = <b>${itemSum} ₽</b></p>
+                        <p>Цена: ${item.price} ₽</p>
+                        <p>
+                            Количество: 
+                            <button 
+                                onclick="changeQuantity(${item.product_id}, ${item.quantity - 1})" 
+                                ${item.quantity <= 1 ? 'disabled' : ''}
+                            >-</button>
+                            <b> ${item.quantity} </b>
+                            <button onclick="changeQuantity(${item.product_id}, ${item.quantity + 1})">+</button>
+                        </p>
+                        <p>Сумма: <b>${itemSum} ₽</b></p>
                     </div>
                     <hr>
                 `;
@@ -60,6 +70,21 @@
 
             document.getElementById('total-price').textContent = totalPrice;
             summary.style.display = 'block';
+        }
+
+        async function changeQuantity(itemId, newQuantity) {
+            if (newQuantity < 1) return;
+            const response = await fetch(`/api/cart/${itemId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ quantity: newQuantity })
+            });
+
+            if (response.ok) {
+                loadCart(); // Перерисовываем корзину с актуальным количеством и суммой
+            } else {
+                alert('Не удалось обновить количество');
+            }
         }
 
         async function checkout() {

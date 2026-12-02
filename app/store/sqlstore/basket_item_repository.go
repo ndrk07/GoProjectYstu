@@ -1,6 +1,9 @@
 package sqlstore
 
-import "gowebuiystu/app/model"
+import (
+	"database/sql"
+	"gowebuiystu/app/model"
+)
 
 type BasketItemRepository struct {
 	store *Store
@@ -13,6 +16,7 @@ type BasketItemView struct {
 	Price      float64 `json:"price"`
 }
 
+// create
 func (r *BasketItemRepository) Create(b *model.BasketItem) error {
 	if err := b.Validate(); err != nil {
 		return err
@@ -26,11 +30,12 @@ func (r *BasketItemRepository) Create(b *model.BasketItem) error {
 	).Scan(&b.Id)
 }
 
+// read
 func (r *BasketItemRepository) GetAllBasketItems(user_id int) ([]*BasketItemView, error) {
 	rows, err := r.store.db.Query(`
 		SELECT basket.product_id, basket.quantity, products.name, products.price 
 		FROM basket JOIN products ON basket.product_id = products.id
-		WHERE user_id = $1`, user_id)
+		WHERE user_id = $1 ORDER BY basket.id`, user_id)
 	if err != nil {
 		return nil, err
 	}
@@ -50,4 +55,34 @@ func (r *BasketItemRepository) GetAllBasketItems(user_id int) ([]*BasketItemView
 		return nil, err
 	}
 	return items, nil
+}
+
+// update
+func (r *BasketItemRepository) Update(user_id, product_id, quantity int) error {
+	if quantity <= 0 {
+		_, err := r.store.db.Exec("DELETE FROM basket WHERE user_id = $1 AND product_id = $2", user_id, product_id)
+		if err != nil {
+			return err
+		}
+	}
+
+	line, err := r.store.db.Exec(
+		"UPDATE basket SET quantity = $1 WHERE user_id = $2 AND product_id = $3",
+		quantity,
+		user_id,
+		product_id,
+	)
+	if err != nil {
+		return err
+	}
+
+	linesUpdated, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesUpdated == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }
