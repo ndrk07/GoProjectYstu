@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Корзина</title>
+</head>
+<body>
+
+    <header>
+        <a href="/">← Вернуться в каталог</a>
+    </header>
+    <hr>
+
+    <main>
+        <h1>Ваша корзина</h1>
+        
+        <div id="cart-items">Загрузка корзины...</div>
+
+        <div id="cart-summary" style="display: none;">
+            <h3>Итого: <span id="total-price">0</span> ₽</h3>
+            <button onclick="checkout()">Оформить заказ</button>
+        </div>
+    </main>
+
+    <script>
+        async function loadCart() {
+            // Браузер сам отправит куки вместе с запросом
+            const response = await fetch('/api/cart');
+            
+            if (response.status === 401) {
+                document.getElementById('cart-items').innerHTML = '<p>Пожалуйста, войдите в аккаунт.</p>';
+                return;
+            }
+
+            const items = await response.json();
+            const container = document.getElementById('cart-items');
+            const summary = document.getElementById('cart-summary');
+            container.innerHTML = '';
+
+            if (!items || items.length === 0) {
+                container.innerHTML = '<p>В корзине пока нет товаров.</p>';
+                summary.style.display = 'none';
+                return;
+            }
+
+            let totalPrice = 0;
+
+            items.forEach(item => {
+                const itemSum = item.price * item.quantity;
+                totalPrice += itemSum;
+
+                container.innerHTML += `
+                    <div>
+                        <h3>${item.name}</h3>
+                        <p>Цена: ${item.price} ₽ × ${item.quantity} шт. = <b>${itemSum} ₽</b></p>
+                    </div>
+                    <hr>
+                `;
+            });
+
+            document.getElementById('total-price').textContent = totalPrice;
+            summary.style.display = 'block';
+        }
+
+        async function checkout() {
+            // user_id сервер также возьмет из куки
+            const response = await fetch('/api/orders', {
+                method: 'POST'
+            });
+
+            if (response.ok) {
+                alert('Заказ успешно оформлен!');
+                loadCart();
+            } else {
+                alert('Ошибка при оформлении заказа');
+            }
+        }
+
+        loadCart();
+    </script>
+
+</body>
+</html>

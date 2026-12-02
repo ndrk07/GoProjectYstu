@@ -49,7 +49,9 @@ func (s *server) configurate() {
 	s.router.HandleFunc("/catalog", s.handleCatalog())
 	s.router.HandleFunc("/api/products", s.handleGetCatalog())
 
+	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
+	s.router.HandleFunc("GET /api/cart", s.handleViewCart())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
@@ -158,6 +160,44 @@ func (s *server) handleAddCart() http.HandlerFunc {
 		}
 
 		w.WriteHeader(http.StatusCreated)
+	}
+}
+
+// handle see cart
+func (s *server) handleCart() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tmpl, err := template.ParseFiles("templates/cart.html")
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// handle get cart
+func (s *server) handleViewCart() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		items, err := s.store.BasketItem().GetAllBasketItems(u.ID)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(items); err != nil {
+			log.Println(err)
+			return
+		}
 	}
 }
 
