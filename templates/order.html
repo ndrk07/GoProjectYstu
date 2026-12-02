@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Заказ оформлен</title>
+</head>
+<body>
+
+    <header>
+        <a href="/">← Вернуться в каталог</a>
+    </header>
+    <hr>
+
+    <main>
+        <h1>Спасибо! Ваш заказ оформлен</h1>
+        <div id="order-info"></div>
+    </main>
+
+    <script>
+        const container = document.getElementById('order-info');
+        
+        // Достаем сохраненный JSON из sessionStorage
+        const rawOrder = sessionStorage.getItem('lastOrder');
+
+        if (!rawOrder) {
+            container.innerHTML = '<p>Данные о заказе не найдены.</p>';
+        } else {
+            const order = JSON.parse(rawOrder);
+
+            // Выводим поля из вашего JSON (проверьте названия полей id и total_price)
+            container.innerHTML = `
+                <p><b>Номер заказа:</b> #${order.id}</p>
+                <p><b>Итоговая сумма:</b> ${order.total_amount} ₽</p>
+            `;
+        }
+    </script>
+
+</body>
+</html>

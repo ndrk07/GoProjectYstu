@@ -63,14 +63,16 @@
         }
 
         async function checkout() {
-            // user_id сервер также возьмет из куки
             const response = await fetch('/api/orders', {
                 method: 'POST'
             });
 
             if (response.ok) {
-                alert('Заказ успешно оформлен!');
-                loadCart();
+                const order = await response.json();
+
+                sessionStorage.setItem('lastOrder', JSON.stringify(order));
+                
+                window.location.href = '/order';
             } else {
                 alert('Ошибка при оформлении заказа');
             }

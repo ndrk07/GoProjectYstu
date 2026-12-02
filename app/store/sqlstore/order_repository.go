@@ -9,10 +9,10 @@ type OrderRepository struct {
 	store *Store
 }
 
-func (r *OrderRepository) Create(user_id int) error {
+func (r *OrderRepository) Create(user_id int) (*model.Order, error) {
 	transaction, err := r.store.db.Begin()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer transaction.Rollback()
 
@@ -21,7 +21,7 @@ func (r *OrderRepository) Create(user_id int) error {
 		FROM basket JOIN products ON basket.product_id = products.id
 		WHERE basket.user_id = $1`, user_id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -31,17 +31,17 @@ func (r *OrderRepository) Create(user_id int) error {
 	for rows.Next() {
 		var item model.OrderItem
 		if err := rows.Scan(&item.Product_id, &item.Quantity, &item.Price); err != nil {
-			return err
+			return nil, err
 		}
 		totalAmount += item.Price * float64(item.Quantity)
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
 
 	if len(items) == 0 {
-		return errors.New("Basket is empty")
+		return nil, errors.New("Basket is empty")
 	}
 
 	order := &model.Order{
@@ -55,12 +55,12 @@ func (r *OrderRepository) Create(user_id int) error {
 		order.Status,
 		order.Total_amount).Scan(&order.Id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	noi, err := transaction.Prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer noi.Close()
 
@@ -68,18 +68,18 @@ func (r *OrderRepository) Create(user_id int) error {
 		items[i].Order_id = order.Id
 		_, err := noi.Exec(order.Id, items[i].Product_id, items[i].Quantity, items[i].Price)
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
 
 	_, err = transaction.Exec("DELETE FROM basket WHERE user_id = $1", user_id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := transaction.Commit(); err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return order, nil
 }

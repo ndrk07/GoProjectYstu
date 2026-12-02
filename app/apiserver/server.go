@@ -52,6 +52,10 @@ func (s *server) configurate() {
 	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
 	s.router.HandleFunc("GET /api/cart", s.handleViewCart())
+
+	s.router.HandleFunc("/order", s.handleOrder())
+	// s.router.HandleFunc("GET /api/orders/{id}", s.handleViewOrder())
+	s.router.HandleFunc("POST /api/orders", s.handleNewOrder())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
@@ -195,6 +199,44 @@ func (s *server) handleViewCart() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(items); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// handle see order
+func (s *server) handleOrder() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tmpl, err := template.ParseFiles("templates/order.html")
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// post orders
+func (s *server) handleNewOrder() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		order, err := s.store.Order().Create(u.ID)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(order); err != nil {
 			log.Println(err)
 			return
 		}
