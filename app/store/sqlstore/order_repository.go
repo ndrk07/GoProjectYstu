@@ -1,0 +1,85 @@
+package sqlstore
+
+import (
+	"errors"
+	"gowebuiystu/app/model"
+)
+
+type OrderRepository struct {
+	store *Store
+}
+
+func (r *OrderRepository) Create(user_id int) error {
+	transaction, err := r.store.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer transaction.Rollback()
+
+	rows, err := transaction.Query(
+		`SELECT basket.product_id, basket.quantity, products.price
+		FROM basket JOIN products ON basket.product_id = products.id
+		WHERE basket.user_id = $1`, user_id)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var items []model.OrderItem
+	var totalAmount float64
+
+	for rows.Next() {
+		var item model.OrderItem
+		if err := rows.Scan(&item.Product_id, &item.Quantity, &item.Price); err != nil {
+			return err
+		}
+		totalAmount += item.Price * float64(item.Quantity)
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	if len(items) == 0 {
+		return errors.New("Basket is empty")
+	}
+
+	order := &model.Order{
+		User_id:      user_id,
+		Status:       "new",
+		Total_amount: totalAmount,
+	}
+
+	err = transaction.QueryRow("INSERT INTO orders (user_id, status, total_amount) VALUES ($1, $2, $3) RETURNING id",
+		order.User_id,
+		order.Status,
+		order.Total_amount).Scan(&order.Id)
+	if err != nil {
+		return err
+	}
+
+	noi, err := transaction.Prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)")
+	if err != nil {
+		return err
+	}
+	defer noi.Close()
+
+	for i := range items {
+		items[i].Order_id = order.Id
+		_, err := noi.Exec(order.Id, items[i].Product_id, items[i].Quantity, items[i].Price)
+		if err != nil {
+			return err
+		}
+	}
+
+	_, err = transaction.Exec("DELETE FROM basket WHERE user_id = $1", user_id)
+	if err != nil {
+		return err
+	}
+
+	if err := transaction.Commit(); err != nil {
+		return err
+	}
+
+	return nil
+}
