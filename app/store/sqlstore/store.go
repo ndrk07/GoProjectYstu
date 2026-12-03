@@ -8,6 +8,7 @@ type Store struct {
 	productRepository    *ProductRepository
 	basketItemRepository *BasketItemRepository
 	orderRepository      *OrderRepository
+	orderItemRepository  *OrderItemRepository
 }
 
 func New(db *sql.DB) *Store {
@@ -58,4 +59,15 @@ func (s *Store) Order() *OrderRepository {
 		store: s,
 	}
 	return s.orderRepository
+}
+
+func (s *Store) OrderItem() *OrderItemRepository {
+	if s.orderItemRepository != nil {
+		return s.orderItemRepository
+	}
+
+	s.orderItemRepository = &OrderItemRepository{
+		store: s,
+	}
+	return s.orderItemRepository
 }

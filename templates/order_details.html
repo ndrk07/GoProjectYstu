@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Детали заказа</title>
+</head>
+<body>
+
+    <header>
+        <a href="/myorders">← Назад к списку заказов</a> | 
+        <a href="/catalog">В каталог</a>
+    </header>
+    <hr>
+
+    <main>
+        <h1>Состав заказа #<span id="order-number">...</span></h1>
+        
+        <div id="items-list">Загрузка состава заказа...</div>
+
+        <h3 id="total-block" style="display: none;">
+            Итого по заказу: <span id="order-total">0</span> ₽
+        </h3>
+    </main>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id');
+
+        async function loadOrderDetails() {
+            const container = document.getElementById('items-list');
+
+            if (!orderId) {
+                container.innerHTML = '<p>Не указан номер заказа.</p>';
+                return;
+            }
+
+            document.getElementById('order-number').textContent = orderId;
+
+            const response = await fetch(`/api/order-details/${orderId}`);
+            if (!response.ok) {
+                container.innerHTML = '<p>Не удалось загрузить детали заказа.</p>';
+                return;
+            }
+
+            const items = await response.json();
+            container.innerHTML = '';
+
+            let totalSum = 0;
+
+            items.forEach(item => {
+                const itemSum = item.price * item.quantity;
+                totalSum += itemSum;
+
+                container.innerHTML += `
+                    <div>
+                        <h3>${item.name}</h3>
+                        <p>Цена на момент покупки: ${item.price} ₽</p>
+                        <p>Количество: ${item.quantity} шт.</p>
+                        <p>Стоимость: <b>${itemSum} ₽</b></p>
+                    </div>
+                    <hr>
+                `;
+            });
+
+            document.getElementById('order-total').textContent = totalSum;
+            document.getElementById('total-block').style.display = 'block';
+        }
+
+        loadOrderDetails();
+    </script>
+
+</body>
+</html>

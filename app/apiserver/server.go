@@ -59,6 +59,9 @@ func (s *server) configurate() {
 
 	s.router.HandleFunc("/order", s.handleOrder())
 	s.router.HandleFunc("POST /api/orders", s.handleNewOrder())
+
+	s.router.HandleFunc("GET /order-details", s.handleOrderItems())
+	s.router.HandleFunc("GET /api/order-details/{id}", s.handleGetOrderItemsById())
 }
 
 func (s *server) handleStart() http.HandlerFunc {
