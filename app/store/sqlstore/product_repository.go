@@ -22,7 +22,7 @@ func (r *ProductRepository) Create(p *model.Product) error {
 }
 
 func (r *ProductRepository) GetAllProducts() ([]*model.Product, error) {
-	rows, err := r.store.db.Query("SELECT id, name, quantity, price FROM products")
+	rows, err := r.store.db.Query("SELECT id, name, quantity, price FROM products ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -43,4 +43,15 @@ func (r *ProductRepository) GetAllProducts() ([]*model.Product, error) {
 	}
 
 	return products, nil
+}
+
+func (r *ProductRepository) Update(p *model.Product) error {
+	if err := p.Validate(); err != nil {
+		return err
+	}
+
+	return r.store.db.QueryRow(
+		"UPDATE products SET name = $1, quantity = $2, price = $3 WHERE id = $4 RETURNING id",
+		p.Name, p.Quantity, p.Price, p.ID,
+	).Scan(&p.ID)
 }
