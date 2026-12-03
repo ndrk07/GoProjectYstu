@@ -51,6 +51,7 @@ func (s *server) configurate() {
 	s.router.Handle("GET /admin", s.middlewareCheckAdmin(s.handleAdminCatalog()))
 	s.router.Handle("POST /api/products", s.middlewareCheckAdmin(s.handleCreateProductCatalog()))
 	s.router.Handle("PUT /api/products/{id}", s.middlewareCheckAdmin(s.handleUpdateProductCatalog()))
+	s.router.Handle("DELETE /api/products/{id}", s.middlewareCheckAdmin(s.handleDeleteProductCatalog()))
 	// cart
 	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())

@@ -68,7 +68,8 @@
                         <input type="text" id="name-${item.id}" value="${item.name}" placeholder="Name">
                         <input type="number" id="qty-${item.id}" value="${item.quantity}" min="0" placeholder="Quantity">
                         <input type="number" id="price-${item.id}" value="${item.price}" min="1" placeholder="Price">
-                        <button onclick="updateProduct(${item.id})">Save</button>
+                        <button onclick="updateProduct(${item.id})">Сохранить</button>
+                        <button onclick="deleteProduct(${item.id})">Удалить</button>
                     </div>
                     <hr>
                 `;
@@ -95,6 +96,21 @@
                 alert('Error: you not have permission');
             } else {
                 alert('Error update product');
+            }
+        }
+
+        async function deleteProduct(id) {
+            const response = await fetch(`/api/products/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                alert(`Product delete`);
+                loadProducts();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error delete product');
             }
         }
 

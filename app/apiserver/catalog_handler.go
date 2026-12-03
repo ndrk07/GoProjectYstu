@@ -1,7 +1,9 @@
 package apiserver
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"gowebuiystu/app/model"
 	"html/template"
 	"log"
@@ -83,11 +85,7 @@ func (s *server) handleCreateProductCatalog() http.HandlerFunc {
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(p); err != nil {
-			log.Println(err)
-			return
-		}
+		w.WriteHeader(http.StatusCreated)
 	}
 }
 
@@ -114,14 +112,35 @@ func (s *server) handleUpdateProductCatalog() http.HandlerFunc {
 		}
 
 		if err := s.store.Product().Update(p); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				log.Println("error no rows update")
+				return
+			}
 			log.Println(err)
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(p); err != nil {
+		w.WriteHeader(http.StatusOK)
+	}
+}
+
+func (s *server) handleDeleteProductCatalog() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		productID, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
 			log.Println(err)
 			return
 		}
+
+		if err := s.store.Product().Delete(productID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				log.Println("error no rows update")
+				return
+			}
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
 	}
 }

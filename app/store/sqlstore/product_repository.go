@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"database/sql"
 	"gowebuiystu/app/model"
 )
 
@@ -50,8 +51,37 @@ func (r *ProductRepository) Update(p *model.Product) error {
 		return err
 	}
 
-	return r.store.db.QueryRow(
+	line, err := r.store.db.Exec(
 		"UPDATE products SET name = $1, quantity = $2, price = $3 WHERE id = $4 RETURNING id",
 		p.Name, p.Quantity, p.Price, p.ID,
-	).Scan(&p.ID)
+	)
+	if err != nil {
+		return err
+	}
+
+	updateLines, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if updateLines == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
+}
+
+func (r *ProductRepository) Delete(product_id int) error {
+	line, err := r.store.db.Exec("DELETE FROM products WHERE id = $1", product_id)
+	if err != nil {
+		return err
+	}
+
+	linesDelete, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesDelete == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
