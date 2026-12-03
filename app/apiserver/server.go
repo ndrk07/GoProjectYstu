@@ -41,25 +41,28 @@ func NewServer(db *sqlstore.Store, sessionStore sessions.Store) *server {
 
 func (s *server) configurate() {
 	s.router.HandleFunc("/", s.handleStart())
+	// autorization
 	s.router.HandleFunc("/signup", s.handleSignUp())
 	s.router.HandleFunc("/signin", s.handleSignIn())
 	s.router.HandleFunc("/logout", s.handleLogout())
-
+	// catalog
 	s.router.HandleFunc("/catalog", s.handleCatalog())
-	s.router.HandleFunc("/api/products", s.handleGetCatalog())
-
+	s.router.HandleFunc("GET /api/products", s.handleGetCatalog())
+	s.router.Handle("GET /admin", s.middlewareCheckAdmin(s.handleAdminCatalog()))
+	s.router.Handle("POST /api/products", s.middlewareCheckAdmin(s.handleCreateCatalog()))
+	// cart
 	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
 	s.router.HandleFunc("GET /api/cart", s.handleViewCart())
 	s.router.HandleFunc("PUT /api/cart/{id}", s.handleUpdateCart())
 	s.router.HandleFunc("DELETE /api/cart", s.handleDeleteCart())
-
+	// orders
 	s.router.HandleFunc("GET /myorders", s.handleMyOrders())
 	s.router.HandleFunc("GET /api/myorders", s.handleGetByIdOrder())
 
 	s.router.HandleFunc("/order", s.handleOrder())
 	s.router.HandleFunc("POST /api/orders", s.handleNewOrder())
-
+	// order items
 	s.router.HandleFunc("GET /order-details", s.handleOrderItems())
 	s.router.HandleFunc("GET /api/order-details/{id}", s.handleGetOrderItemsById())
 }
@@ -85,6 +88,19 @@ func (s *server) handleStart() http.HandlerFunc {
 	}
 }
 
+// middleware to check admin
+func (s *server) middlewareCheckAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok || u.Role != "admin" {
+			http.Error(w, "Admin: insufficient permissions", http.StatusForbidden)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
 // middleware to check autorization
 func (s *server) middlewareAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,6 +108,7 @@ func (s *server) middlewareAuth(next http.Handler) http.Handler {
 		session, err := s.sessionStore.Get(r, sessionName)
 		if err != nil {
 			http.Error(w, "Error server read session", http.StatusInternalServerError)
+			return
 		}
 
 		id, ok := session.Values["user_id"]

@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"encoding/json"
+	"gowebuiystu/app/model"
 	"html/template"
 	"log"
 	"net/http"
@@ -33,6 +34,57 @@ func (s *server) handleGetCatalog() http.HandlerFunc {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(products); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+func (s *server) handleAdminCatalog() http.HandlerFunc {
+	tmpl, err := template.ParseFiles("templates/admin.html")
+	if err != nil {
+		log.Println(err)
+		return nil
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// admin create product
+func (s *server) handleCreateCatalog() http.HandlerFunc {
+
+	type request struct {
+		Name     string  `json:"name"`
+		Quantity int     `json:"quantity"`
+		Price    float64 `json:"price"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+
+		p := &model.Product{
+			Name:     req.Name,
+			Quantity: req.Quantity,
+			Price:    req.Price,
+		}
+
+		if err := s.store.Product().Create(p); err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(p); err != nil {
 			log.Println(err)
 			return
 		}

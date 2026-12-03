@@ -59,13 +59,6 @@ func (r *BasketItemRepository) GetAllBasketItems(user_id int) ([]*BasketItemView
 
 // update
 func (r *BasketItemRepository) Update(user_id, product_id, quantity int) error {
-	if quantity <= 0 {
-		_, err := r.store.db.Exec("DELETE FROM basket WHERE user_id = $1 AND product_id = $2", user_id, product_id)
-		if err != nil {
-			return err
-		}
-	}
-
 	line, err := r.store.db.Exec(
 		"UPDATE basket SET quantity = $1 WHERE user_id = $2 AND product_id = $3",
 		quantity,
