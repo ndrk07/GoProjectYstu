@@ -83,3 +83,30 @@ func (r *OrderRepository) Create(user_id int) (*model.Order, error) {
 
 	return order, nil
 }
+
+func (r *OrderRepository) GetOrderById(user_id int) ([]*model.Order, error) {
+	rows, err := r.store.db.Query(
+		"SELECT id, user_id, status, total_amount FROM orders WHERE user_id = $1 ORDER BY id",
+		user_id,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	orders := make([]*model.Order, 0)
+
+	for rows.Next() {
+		o := &model.Order{}
+		if err := rows.Scan(&o.Id, &o.User_id, &o.Status, &o.Total_amount); err != nil {
+			return nil, err
+		}
+		orders = append(orders, o)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return orders, nil
+}

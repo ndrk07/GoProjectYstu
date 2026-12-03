@@ -8,6 +8,20 @@ import (
 	"net/http"
 )
 
+func (s *server) handleMyOrders() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tmpl, err := template.ParseFiles("templates/user_orders.html")
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
 // handle see order
 func (s *server) handleOrder() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +54,28 @@ func (s *server) handleNewOrder() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(order); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+func (s *server) handleGetByIdOrder() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		orders, err := s.store.Order().GetOrderById(u.ID)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(orders); err != nil {
 			log.Println(err)
 			return
 		}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Просмотр заказов</title>
+</head>
+<body>
+
+    <header>
+        <a href="/catalog">← В каталог</a> | 
+        <a href="/cart">Корзина</a>
+    </header>
+    <hr>
+
+    <main>
+        <h1>Мои заказы</h1>
+        <div id="orders-list">Загрузка заказов...</div>
+    </main>
+
+    <script>
+        async function loadOrders() {
+            const container = document.getElementById('orders-list');
+            const response = await fetch('/api/myorders');
+
+            if (response.status === 401) {
+                container.innerHTML = '<p>Пожалуйста, войдите в аккаунт для просмотра заказов.</p>';
+                return;
+            }
+
+            if (!response.ok) {
+                container.innerHTML = '<p>Ошибка при загрузке заказов.</p>';
+                return;
+            }
+
+            const orders = await response.json();
+            container.innerHTML = '';
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<p>У вас пока нет оформленных заказов.</p>';
+                return;
+            }
+
+            orders.forEach(order => {
+                container.innerHTML += `
+                    <div>
+                        <h3>Order #${order.id}</h3>
+                        <p><b>Status:</b> ${order.status}</p>
+                        <p><b>Total Amount:</b> ${order.total_amount} ₽</p>
+                    </div>
+                    <hr>
+                `;
+            });
+        }
+
+        loadOrders();
+    </script>
+
+</body>
+</html>

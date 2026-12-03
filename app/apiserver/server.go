@@ -54,6 +54,9 @@ func (s *server) configurate() {
 	s.router.HandleFunc("PUT /api/cart/{id}", s.handleUpdateCart())
 	s.router.HandleFunc("DELETE /api/cart", s.handleDeleteCart())
 
+	s.router.HandleFunc("GET /myorders", s.handleMyOrders())
+	s.router.HandleFunc("GET /api/myorders", s.handleGetByIdOrder())
+
 	s.router.HandleFunc("/order", s.handleOrder())
 	s.router.HandleFunc("POST /api/orders", s.handleNewOrder())
 }
