@@ -126,3 +126,37 @@ func (s *server) handleAddCart() http.HandlerFunc {
 		w.WriteHeader(http.StatusCreated)
 	}
 }
+
+// delete product cart
+func (s *server) handleDeleteCart() http.HandlerFunc {
+
+	type request struct {
+		ProductID int `json:"product_id"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
+		if !ok {
+			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
+			return
+		}
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+
+		if err := s.store.BasketItem().Delete(u.ID, req.ProductID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				http.Error(w, "Product not in cart!", http.StatusNotFound)
+				return
+			}
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

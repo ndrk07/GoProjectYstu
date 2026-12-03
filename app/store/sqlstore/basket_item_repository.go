@@ -86,3 +86,19 @@ func (r *BasketItemRepository) Update(user_id, product_id, quantity int) error {
 
 	return nil
 }
+
+func (r *BasketItemRepository) Delete(user_id, product_id int) error {
+	line, err := r.store.db.Exec("DELETE FROM basket WHERE user_id = $1 AND product_id = $2", user_id, product_id)
+	if err != nil {
+		return err
+	}
+
+	linesDelete, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesDelete == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}

@@ -61,6 +61,7 @@
                             >-</button>
                             <b> ${item.quantity} </b>
                             <button onclick="changeQuantity(${item.product_id}, ${item.quantity + 1})">+</button>
+                            <button onclick="deleteItem(${item.product_id})">Delete</button>
                         </p>
                         <p>Сумма: <b>${itemSum} ₽</b></p>
                     </div>
@@ -70,6 +71,24 @@
 
             document.getElementById('total-price').textContent = totalPrice;
             summary.style.display = 'block';
+        }
+
+        async function deleteItem(itemId) {
+            const response = await fetch('/api/cart', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    product_id: itemId
+                })
+            });
+
+            if (response.ok) {
+                loadCart();
+            } else {
+                alert('Ошибка при удалении товара');
+            }
         }
 
         async function changeQuantity(itemId, newQuantity) {
