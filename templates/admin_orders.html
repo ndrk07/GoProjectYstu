@@ -14,6 +14,15 @@
     <div id="orders-list">Loading orders...</div>
 
     <script>
+
+        const STATUSES = [
+            { code: 'new', label: 'New' },
+            { code: 'paid', label: 'Paid' },
+            { code: 'shipped', label: 'Shipped' },
+            { code: 'completed', label: 'Completed' },
+            { code: 'cancelled', label: 'Canceled' }
+        ];
+
         async function loadAllOrders() {
             const response = await fetch('/api/admin/orders');
             const orders = await response.json();
@@ -27,21 +36,29 @@
 
             orders.forEach(order => {
 
+                const currentStatusObj = STATUSES.find(s => s.code === order.status);
+                const currentStatusText = currentStatusObj ? currentStatusObj.label : order.status;
+
+                const statusButtons = STATUSES.map(s => {
+                    const isCurrent = s.code === order.status;
+                    return `
+                        <button 
+                            onclick="changeOrderStatus(${order.id}, '${s.code}')" 
+                            ${isCurrent ? 'disabled' : ''}
+                        >
+                            ${isCurrent ? '✓ ' + s.label : s.label}
+                        </button>
+                    `;
+                }).join(' ');
+
                 container.innerHTML += `
                     <div>
                         <h3>Order #${order.id}</h3>
                         <p>User: <b>${order.username}</b> (ID: ${order.user_id})</p>
                         <p>Total Amount: <b>${order.total_amount} ₽</b></p>
+                        <p>Текущий статус: <b>${currentStatusText.toUpperCase()}</b></p>
+                        <p>Изменить статус на: ${statusButtons}</p>
                         <p>
-                            Status: 
-                            <select id="status-${order.id}">
-                                <option value="new" ${order.status === 'new' ? 'selected' : ''}>new (Новый)</option>
-                                <option value="paid" ${order.status === 'paid' ? 'selected' : ''}>paid (Оплачен)</option>
-                                <option value="shipped" ${order.status === 'shipped' ? 'selected' : ''}>shipped (Отправлен)</option>
-                                <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>completed (Выполнен)</option>
-                                <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>cancelled (Отменен)</option>
-                            </select>
-                            <button onclick="updateOrderStatus(${order.id})">Save Status</button>
                             <button onclick="deleteOrder(${order.id})">Delete Order</button>
                         </p>
                     </div>
@@ -50,9 +67,7 @@
             });
         }
 
-        async function updateOrderStatus(orderId) {
-            const newStatus = document.getElementById(`status-${orderId}`).value;
-
+        async function changeOrderStatus(orderId, newStatus) {
             const response = await fetch(`/api/admin/orders/${orderId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -60,7 +75,7 @@
             });
 
             if (response.ok) {
-                alert(`order status update`);
+                loadAllOrders();
             } else if (response.status === 403) {
                 alert('Error: you not have permission');
             } else {
