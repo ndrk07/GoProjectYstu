@@ -1,7 +1,9 @@
 package apiserver
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"gowebuiystu/app/model"
 	"html/template"
 	"log"
@@ -101,5 +103,44 @@ func (s *server) handleCreateOrderItem() http.HandlerFunc {
 		}
 
 		w.WriteHeader(http.StatusCreated)
+	}
+}
+
+// update
+func (s *server) handleUpdateOrderItem() http.HandlerFunc {
+	type request struct {
+		OrderID   int `json:"order_id"`
+		ProductID int `json:"product_id"`
+		Quantity  int `json:"quantity"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+		if req.Quantity < 1 {
+			http.Error(w, "quantity < 1 error", http.StatusBadRequest)
+			return
+		}
+
+		if err := s.store.OrderItem().Update(req.OrderID, req.ProductID, req.Quantity); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				http.Error(w, "Product not in Order", http.StatusNotFound)
+				return
+			}
+			log.Println(err)
+			return
+		}
+
+		if err := s.store.OrderItem().NewSum(req.OrderID); err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
 	}
 }

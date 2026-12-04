@@ -1,6 +1,9 @@
 package sqlstore
 
-import "gowebuiystu/app/model"
+import (
+	"database/sql"
+	"gowebuiystu/app/model"
+)
 
 type OrderItemRepository struct {
 	store *Store
@@ -60,6 +63,29 @@ func (r *OrderItemRepository) Create(oi *model.OrderItem) error {
 		oi.Quantity,
 		oi.Price,
 	).Scan(&oi.Id)
+}
+
+// update
+func (r *OrderItemRepository) Update(order_id, product_id, quantity int) error {
+	line, err := r.store.db.Exec(
+		"UPDATE order_items SET quantity = $1 WHERE order_id = $2 AND product_id = $3",
+		quantity,
+		order_id,
+		product_id,
+	)
+	if err != nil {
+		return err
+	}
+
+	linesUpdated, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesUpdated == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }
 
 func (r *OrderItemRepository) NewSum(order_id int) error {

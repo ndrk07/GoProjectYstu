@@ -74,7 +74,15 @@
                     <div>
                         <h3>${item.name}</h3>
                         <p>Цена на момент покупки: ${item.price} ₽</p>
-                        <p>Количество: ${item.quantity} шт.</p>
+                        <p>
+                            Количество: 
+                            <button 
+                                onclick="changeQuantity(${orderId}, ${item.product_id}, ${item.quantity - 1})" 
+                                ${item.quantity <= 1 ? 'disabled' : ''}
+                            >-</button>
+                            <b> ${item.quantity} </b>
+                            <button onclick="changeQuantity(${orderId}, ${item.product_id}, ${item.quantity + 1})">+</button>
+                        </p>
                         <p>Стоимость: <b>${itemSum} ₽</b></p>
                     </div>
                     <hr>
@@ -109,6 +117,27 @@
                 alert('Error create product');
             }
         });
+
+        async function changeQuantity(orderId, itemId, newQuantity) {
+            if (newQuantity < 1) return;
+            const response = await fetch(`/api/admin/order-details`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    order_id: Number(orderId),
+                    product_id: itemId,
+                    quantity: newQuantity
+                })
+            });
+
+            if (response.ok) {
+                loadOrderItems();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error update product');
+            }
+        }
 
         loadCatalogProducts();
         loadOrderItems();
