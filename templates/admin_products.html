@@ -78,12 +78,13 @@
 
         async function updateProduct(id) {
             const payload = {
+                id: id,
                 name: document.getElementById(`name-${id}`).value,
                 quantity: Number(document.getElementById(`qty-${id}`).value),
                 price: Number(document.getElementById(`price-${id}`).value)
             };
 
-            const response = await fetch(`/api/admin/products/${id}`, {
+            const response = await fetch(`/api/admin/products`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -100,8 +101,12 @@
         }
 
         async function deleteProduct(id) {
-            const response = await fetch(`/api/admin/products/${id}`, {
-                method: 'DELETE'
+            const response = await fetch(`/api/admin/products`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    id: id,
+                })
             });
 
             if (response.ok) {

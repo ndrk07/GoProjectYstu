@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"strconv"
 )
 
 func (s *server) handleMyOrders() http.HandlerFunc {
@@ -120,15 +119,11 @@ func (s *server) handleAdminViewOrders() http.HandlerFunc {
 func (s *server) handleUpdateOrder() http.HandlerFunc {
 
 	type request struct {
-		Status string `json:"status"`
+		OrderID int    `json:"id"`
+		Status  string `json:"status"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
-		orderID, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil {
-			log.Println(err)
-			return
-		}
 
 		req := &request{}
 
@@ -137,7 +132,7 @@ func (s *server) handleUpdateOrder() http.HandlerFunc {
 			return
 		}
 
-		if err := s.store.Order().UpdateStatus(orderID, req.Status); err != nil {
+		if err := s.store.Order().UpdateStatus(req.OrderID, req.Status); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Println("error no rows update")
 				return
@@ -151,14 +146,21 @@ func (s *server) handleUpdateOrder() http.HandlerFunc {
 }
 
 func (s *server) handleDeleteOrder() http.HandlerFunc {
+
+	type request struct {
+		OrderID int `json:"id"`
+	}
+
 	return func(w http.ResponseWriter, r *http.Request) {
-		orderID, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil {
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
 			log.Println(err)
 			return
 		}
 
-		if err := s.store.Order().Delete(orderID); err != nil {
+		if err := s.store.Order().Delete(req.OrderID); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Println("error no rows update")
 				return

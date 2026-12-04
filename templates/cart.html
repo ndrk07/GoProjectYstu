@@ -93,10 +93,13 @@
 
         async function changeQuantity(itemId, newQuantity) {
             if (newQuantity < 1) return;
-            const response = await fetch(`/api/cart/${itemId}`, {
+            const response = await fetch(`/api/cart`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ quantity: newQuantity })
+                body: JSON.stringify({ 
+                    product_id: itemId,
+                    quantity: newQuantity
+                })
             });
 
             if (response.ok) {

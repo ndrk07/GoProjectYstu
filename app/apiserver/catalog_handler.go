@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"strconv"
 )
 
 // see catalog
@@ -93,17 +92,13 @@ func (s *server) handleCreateProductCatalog() http.HandlerFunc {
 func (s *server) handleUpdateProductCatalog() http.HandlerFunc {
 
 	type request struct {
-		Name     string  `json:"name"`
-		Quantity int     `json:"quantity"`
-		Price    float64 `json:"price"`
+		ProductID int     `json:"id"`
+		Name      string  `json:"name"`
+		Quantity  int     `json:"quantity"`
+		Price     float64 `json:"price"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
-		productID, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil {
-			log.Println(err)
-			return
-		}
 
 		req := &request{}
 
@@ -113,7 +108,7 @@ func (s *server) handleUpdateProductCatalog() http.HandlerFunc {
 		}
 
 		p := &model.Product{
-			ID:       productID,
+			ID:       req.ProductID,
 			Name:     req.Name,
 			Quantity: req.Quantity,
 			Price:    req.Price,
@@ -133,14 +128,21 @@ func (s *server) handleUpdateProductCatalog() http.HandlerFunc {
 }
 
 func (s *server) handleDeleteProductCatalog() http.HandlerFunc {
+
+	type request struct {
+		ProductID int `json:"id"`
+	}
+
 	return func(w http.ResponseWriter, r *http.Request) {
-		productID, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil {
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
 			log.Println(err)
 			return
 		}
 
-		if err := s.store.Product().Delete(productID); err != nil {
+		if err := s.store.Product().Delete(req.ProductID); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Println("error no rows update")
 				return

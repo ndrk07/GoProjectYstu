@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"strconv"
 )
 
 // handle see cart
@@ -52,19 +51,14 @@ func (s *server) handleViewCart() http.HandlerFunc {
 // update cart
 func (s *server) handleUpdateCart() http.HandlerFunc {
 	type request struct {
-		Quantity int `json:"quantity"`
+		ProductID int `json:"product_id"`
+		Quantity  int `json:"quantity"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		u, ok := r.Context().Value(ctxKeyUser).(*model.User)
 		if !ok {
 			http.Error(w, "user autorization error", http.StatusNetworkAuthenticationRequired)
-			return
-		}
-
-		product_id, err := strconv.Atoi(r.PathValue("id"))
-		if err != nil {
-			log.Println(err)
 			return
 		}
 
@@ -78,7 +72,7 @@ func (s *server) handleUpdateCart() http.HandlerFunc {
 			return
 		}
 
-		if err := s.store.BasketItem().Update(u.ID, product_id, req.Quantity); err != nil {
+		if err := s.store.BasketItem().Update(u.ID, req.ProductID, req.Quantity); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				http.Error(w, "Product not in cart!", http.StatusNotFound)
 				return

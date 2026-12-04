@@ -68,10 +68,13 @@
         }
 
         async function changeOrderStatus(orderId, newStatus) {
-            const response = await fetch(`/api/admin/orders/${orderId}`, {
+            const response = await fetch(`/api/admin/orders`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: newStatus })
+                body: JSON.stringify({ 
+                    id: orderId,
+                    status: newStatus
+                })
             });
 
             if (response.ok) {
@@ -84,8 +87,12 @@
         }
 
         async function deleteOrder(orderId) {
-            const response = await fetch(`/api/admin/orders/${orderId}`, {
-                method: 'DELETE'
+            const response = await fetch(`/api/admin/orders`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    id: orderId,
+                })
             });
 
             if (response.ok) {
