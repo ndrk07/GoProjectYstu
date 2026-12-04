@@ -31,7 +31,7 @@ func (s *server) handleSignUp() http.HandlerFunc {
 				role:           "client",
 			}
 
-			if req.password != req.repeatPassword {
+			if req.password != req.repeatPassword || len(req.password) < 8 || len(req.repeatPassword) < 8 {
 				s.errorTmpl(w, tmpl, errors.New("Passwords must be same and bigger than 8"))
 				return
 			}
