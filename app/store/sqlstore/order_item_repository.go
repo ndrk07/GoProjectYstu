@@ -88,6 +88,23 @@ func (r *OrderItemRepository) Update(order_id, product_id, quantity int) error {
 	return nil
 }
 
+// delete
+func (r *OrderItemRepository) Delete(order_id, product_id int) error {
+	line, err := r.store.db.Exec("DELETE FROM order_items WHERE order_id = $1 AND product_id = $2", order_id, product_id)
+	if err != nil {
+		return err
+	}
+
+	linesDelete, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesDelete == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
 func (r *OrderItemRepository) NewSum(order_id int) error {
 	line, err := r.store.db.Exec(
 		"UPDATE orders SET total_amount = COALESCE((SELECT SUM(quantity * price) FROM order_items WHERE order_id = $1), 0) WHERE id = $1",

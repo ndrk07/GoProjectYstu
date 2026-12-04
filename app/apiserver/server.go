@@ -76,6 +76,7 @@ func (s *server) configurate() {
 	s.router.Handle("/admin/order-details", s.middlewareCheckAdmin(s.handleAdminViewOrderItems()))
 	s.router.Handle("POST /api/admin/order-details", s.middlewareCheckAdmin(s.handleCreateOrderItem()))
 	s.router.Handle("PUT /api/admin/order-details", s.middlewareCheckAdmin(s.handleUpdateOrderItem()))
+	s.router.Handle("DELETE /api/admin/order-details", s.middlewareCheckAdmin(s.handleDeleteOrderItem()))
 }
 
 func (s *server) handleStart() http.HandlerFunc {
