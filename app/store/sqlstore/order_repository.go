@@ -169,3 +169,20 @@ func (r *OrderRepository) UpdateStatus(order_id int, status string) error {
 
 	return nil
 }
+
+// order delete
+func (r *OrderRepository) Delete(order_id int) error {
+	line, err := r.store.db.Exec("DELETE FROM orders WHERE id = $1", order_id)
+	if err != nil {
+		return err
+	}
+
+	linesDelete, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if linesDelete == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}

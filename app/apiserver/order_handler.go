@@ -149,3 +149,24 @@ func (s *server) handleUpdateOrder() http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 	}
 }
+
+func (s *server) handleDeleteOrder() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		orderID, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		if err := s.store.Order().Delete(orderID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				log.Println("error no rows update")
+				return
+			}
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

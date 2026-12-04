@@ -68,6 +68,7 @@ func (s *server) configurate() {
 	s.router.Handle("/admin/orders", s.middlewareCheckAdmin(s.handleAdminOrders()))
 	s.router.Handle("GET /api/admin/orders", s.middlewareCheckAdmin(s.handleAdminViewOrders()))
 	s.router.Handle("PUT /api/admin/orders/{id}", s.middlewareCheckAdmin(s.handleUpdateOrder()))
+	s.router.Handle("DELETE /api/admin/orders/{id}", s.middlewareCheckAdmin(s.handleDeleteOrder()))
 	// order items
 	s.router.HandleFunc("GET /order-details", s.handleOrderItems())
 	s.router.HandleFunc("GET /api/order-details/{id}", s.handleGetOrderItemsById())

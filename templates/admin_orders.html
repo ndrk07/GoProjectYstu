@@ -41,7 +41,8 @@
                                 <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>completed (Выполнен)</option>
                                 <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>cancelled (Отменен)</option>
                             </select>
-                            <button onclick="updateOrderStatus(${order.id})">Сохранить статус</button>
+                            <button onclick="updateOrderStatus(${order.id})">Save Status</button>
+                            <button onclick="deleteOrder(${order.id})">Delete Order</button>
                         </p>
                     </div>
                     <hr>
@@ -60,6 +61,21 @@
 
             if (response.ok) {
                 alert(`order status update`);
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error update product');
+            }
+        }
+
+        async function deleteOrder(orderId) {
+            const response = await fetch(`/api/admin/orders/${orderId}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                alert(`Order delete`);
+                loadAllOrders();
             } else if (response.status === 403) {
                 alert('Error: you not have permission');
             } else {
