@@ -48,10 +48,10 @@ func (s *server) configurate() {
 	// catalog
 	s.router.HandleFunc("/catalog", s.handleCatalog())
 	s.router.HandleFunc("GET /api/products", s.handleGetCatalog())
-	s.router.Handle("GET /admin", s.middlewareCheckAdmin(s.handleAdminCatalog()))
-	s.router.Handle("POST /api/products", s.middlewareCheckAdmin(s.handleCreateProductCatalog()))
-	s.router.Handle("PUT /api/products/{id}", s.middlewareCheckAdmin(s.handleUpdateProductCatalog()))
-	s.router.Handle("DELETE /api/products/{id}", s.middlewareCheckAdmin(s.handleDeleteProductCatalog()))
+	s.router.Handle("GET /admin/products", s.middlewareCheckAdmin(s.handleAdminCatalog()))
+	s.router.Handle("POST /api/admin/products", s.middlewareCheckAdmin(s.handleCreateProductCatalog()))
+	s.router.Handle("PUT /api/admin/products/{id}", s.middlewareCheckAdmin(s.handleUpdateProductCatalog()))
+	s.router.Handle("DELETE /api/admin/products/{id}", s.middlewareCheckAdmin(s.handleDeleteProductCatalog()))
 	// cart
 	s.router.HandleFunc("/cart", s.handleCart())
 	s.router.HandleFunc("POST /api/cart", s.handleAddCart())
@@ -64,6 +64,9 @@ func (s *server) configurate() {
 
 	s.router.HandleFunc("/order", s.handleOrder())
 	s.router.HandleFunc("POST /api/orders", s.handleNewOrder())
+
+	s.router.Handle("/admin/orders", s.middlewareCheckAdmin(s.handleAdminOrders()))
+	s.router.Handle("GET /api/admin/orders", s.middlewareCheckAdmin(s.handleAdminViewOrders()))
 	// order items
 	s.router.HandleFunc("GET /order-details", s.handleOrderItems())
 	s.router.HandleFunc("GET /api/order-details/{id}", s.handleGetOrderItemsById())

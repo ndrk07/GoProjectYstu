@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>admin</title>
+</head>
+<body>
+    <header>
+        <a href="/catalog">← Catalog</a>
+    </header>
+    <hr>
+
+    <h2>Create New Product</h2>
+
+    <form id="add-product-form">
+        <p><input type="text" id="prod-name" placeholder="Product name" required></p>
+        <p><input type="number" id="prod-desc" placeholder="Quantity" min="1" required></p>
+        <p><input type="number" id="prod-price" placeholder="Price (₽)" min="1" required></p>
+        <button type="submit">Create Product</button>
+    </form>
+
+    <hr>
+    <h2>Products (Edit)</h2>
+    <div id="products-list">Loading Products...</div>
+
+    <script>
+        document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const payload = {
+                name: document.getElementById('prod-name').value,
+                quantity: Number(document.getElementById('prod-desc').value),
+                price: Number(document.getElementById('prod-price').value)
+            };
+
+            const response = await fetch('/api/admin/products', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                alert('Product succesfully create');
+                e.target.reset();
+                loadProducts();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error create product');
+            }
+        });
+
+        async function loadProducts() {
+            const response = await fetch('/api/products');
+            const products = await response.json();
+            const list = document.getElementById('products-list');
+            list.innerHTML = '';
+
+            if (!products || products.length === 0) {
+                list.innerHTML = '<p>No products.</p>';
+                return;
+            }
+
+            products.forEach(item => {
+                list.innerHTML += `
+                    <div>
+                        <p><b>ID #${item.id}</b></p>
+                        <input type="text" id="name-${item.id}" value="${item.name}" placeholder="Name">
+                        <input type="number" id="qty-${item.id}" value="${item.quantity}" min="0" placeholder="Quantity">
+                        <input type="number" id="price-${item.id}" value="${item.price}" min="1" placeholder="Price">
+                        <button onclick="updateProduct(${item.id})">Сохранить</button>
+                        <button onclick="deleteProduct(${item.id})">Удалить</button>
+                    </div>
+                    <hr>
+                `;
+            });
+        }
+
+        async function updateProduct(id) {
+            const payload = {
+                name: document.getElementById(`name-${id}`).value,
+                quantity: Number(document.getElementById(`qty-${id}`).value),
+                price: Number(document.getElementById(`price-${id}`).value)
+            };
+
+            const response = await fetch(`/api/admin/products/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                alert(`Product update`);
+                loadProducts();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error update product');
+            }
+        }
+
+        async function deleteProduct(id) {
+            const response = await fetch(`/api/admin/products/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                alert(`Product delete`);
+                loadProducts();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error delete product');
+            }
+        }
+
+        loadProducts();
+    </script>
+</body>

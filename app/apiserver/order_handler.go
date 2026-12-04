@@ -81,3 +81,35 @@ func (s *server) handleGetByIdOrder() http.HandlerFunc {
 		}
 	}
 }
+
+// admin orders
+func (s *server) handleAdminOrders() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tmpl, err := template.ParseFiles("templates/admin_orders.html")
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// get all orders admin
+func (s *server) handleAdminViewOrders() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		orders, err := s.store.Order().GetOrders()
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(orders); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}

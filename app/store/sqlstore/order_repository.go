@@ -9,6 +9,14 @@ type OrderRepository struct {
 	store *Store
 }
 
+type OrderView struct {
+	Id           int     `json:"id"`
+	User_id      int     `json:"user_id"`
+	Username     string  `json:"username"`
+	Status       string  `json:"status"`
+	Total_amount float64 `json:"total_amount"`
+}
+
 func (r *OrderRepository) Create(user_id int) (*model.Order, error) {
 	transaction, err := r.store.db.Begin()
 	if err != nil {
@@ -84,6 +92,7 @@ func (r *OrderRepository) Create(user_id int) (*model.Order, error) {
 	return order, nil
 }
 
+// order by id
 func (r *OrderRepository) GetOrderById(user_id int) ([]*model.Order, error) {
 	rows, err := r.store.db.Query(
 		"SELECT id, user_id, status, total_amount FROM orders WHERE user_id = $1 ORDER BY id",
@@ -104,6 +113,34 @@ func (r *OrderRepository) GetOrderById(user_id int) ([]*model.Order, error) {
 		orders = append(orders, o)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return orders, nil
+}
+
+// all orders
+func (r *OrderRepository) GetOrders() ([]*OrderView, error) {
+	rows, err := r.store.db.Query(
+		`SELECT orders.id, users.id, users.name, orders.status, orders.total_amount 
+		FROM orders JOIN users ON orders.user_id = users.id 
+		ORDER BY orders.id`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	orders := make([]*OrderView, 0)
+
+	for rows.Next() {
+		o := &OrderView{}
+		if err := rows.Scan(&o.Id, &o.User_id, &o.Username, &o.Status, &o.Total_amount); err != nil {
+			return nil, err
+		}
+		orders = append(orders, o)
+	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}

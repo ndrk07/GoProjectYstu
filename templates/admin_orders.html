@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>admin</title>
+</head>
+<body>
+    <header>
+        <a href="/catalog">← Catalog</a>
+    </header>
+    <hr>
+
+    <h1>Orders</h1>
+    <div id="orders-list">Loading orders...</div>
+
+    <script>
+        async function loadAllOrders() {
+            const response = await fetch('/api/admin/orders');
+            const orders = await response.json();
+            const container = document.getElementById('orders-list');
+            container.innerHTML = '';
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<p>No orders.</p>';
+                return;
+            }
+
+            orders.forEach(order => {
+
+                container.innerHTML += `
+                    <div>
+                        <h3>Order #${order.id}</h3>
+                        <p>User: <b>${order.username}</b> (ID: ${order.user_id})</p>
+                        <p>Total Amount: <b>${order.total_amount} ₽</b></p>
+                        <p>Status: <b>${order.status}</b></p>
+                    </div>
+                    <hr>
+                `;
+            });
+        }
+
+        loadAllOrders();
+    </script>
+</body>
+</html>

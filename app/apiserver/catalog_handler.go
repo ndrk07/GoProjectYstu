@@ -50,7 +50,7 @@ func (s *server) handleGetCatalog() http.HandlerFunc {
 }
 
 func (s *server) handleAdminCatalog() http.HandlerFunc {
-	tmpl, err := template.ParseFiles("templates/admin.html")
+	tmpl, err := template.ParseFiles("templates/admin_products.html")
 	if err != nil {
 		log.Println(err)
 		return nil
