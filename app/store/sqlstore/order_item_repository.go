@@ -1,5 +1,7 @@
 package sqlstore
 
+import "gowebuiystu/app/model"
+
 type OrderItemRepository struct {
 	store *Store
 }
@@ -40,4 +42,38 @@ func (r *OrderItemRepository) GetOrderItemsById(order_id int) ([]*OrderItemView,
 	}
 
 	return items, nil
+}
+
+// create
+func (r *OrderItemRepository) Create(oi *model.OrderItem) error {
+	if err := oi.Validate(); err != nil {
+		return err
+	}
+
+	return r.store.db.QueryRow(
+		`INSERT INTO order_items (order_id, product_id, quantity, price) 
+		VALUES ($1, $2, $3, $4) ON CONFLICT (order_id, product_id) 
+		DO UPDATE SET quantity = order_items.quantity + EXCLUDED.quantity
+		RETURNING id`,
+		oi.Order_id,
+		oi.Product_id,
+		oi.Quantity,
+		oi.Price,
+	).Scan(&oi.Id)
+}
+
+func (r *OrderItemRepository) NewSum(order_id int) error {
+	line, err := r.store.db.Exec(
+		"UPDATE orders SET total_amount = COALESCE((SELECT SUM(quantity * price) FROM order_items WHERE order_id = $1), 0) WHERE id = $1",
+		order_id,
+	)
+	if err != nil {
+		return err
+	}
+
+	_, err = line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	return nil
 }

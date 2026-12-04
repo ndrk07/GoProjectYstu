@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>admin</title>
+</head>
+<body>
+    <header>
+        <a href="/admin/orders">Orders</a>
+    </header>
+    <hr>
+
+    <h1>Order #<span id="order-number">...</span></h1>
+
+    <h3>Add Product in Order</h3>
+    <form id="add-item-form">
+        <select id="product-select" required>
+            <option value="">Loading Products...</option>
+        </select>
+        <input type="number" id="new-qty" value="1" min="1" placeholder="Количество" required>
+        <button type="submit">Add to Order</button>
+    </form>
+
+    <hr>
+
+    <main>
+        <h3>Order Items</h3>
+        <div id="items-list">Loading Order Items...</div>
+
+        <h3 id="total-block" style="display: none;">
+            Итого по заказу: <span id="order-total">0</span> ₽
+        </h3>
+    </main>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id');
+
+        async function loadCatalogProducts() {
+            const response = await fetch('/api/products');
+            const products = await response.json();
+            const select = document.getElementById('product-select');
+            select.innerHTML = '';
+
+            products.forEach(p => {
+                select.innerHTML += `<option value="${p.id}">${p.name} (${p.price} ₽)</option>`;
+            });
+        }
+
+        async function loadOrderItems() {
+            const container = document.getElementById('items-list');
+            if (!orderId) {
+                container.innerHTML = '<p>Not select Product.</p>';
+                return;
+            }
+            document.getElementById('order-number').textContent = orderId;
+
+            const response = await fetch(`/api/order-details/${orderId}`);
+            if (!response.ok) {
+                container.innerHTML = '<p>Error loading order details.</p>';
+                return;
+            }
+
+            const items = await response.json();
+            container.innerHTML = '';
+
+            let totalSum = 0;
+
+            items.forEach(item => {
+                const itemSum = item.price * item.quantity;
+                totalSum += itemSum;
+
+                container.innerHTML += `
+                    <div>
+                        <h3>${item.name}</h3>
+                        <p>Цена на момент покупки: ${item.price} ₽</p>
+                        <p>Количество: ${item.quantity} шт.</p>
+                        <p>Стоимость: <b>${itemSum} ₽</b></p>
+                    </div>
+                    <hr>
+                `;
+            });
+            
+            document.getElementById('order-total').textContent = totalSum;
+            document.getElementById('total-block').style.display = 'block';
+        }
+
+        document.getElementById('add-item-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const payload = {
+                order_id: Number(orderId),
+                product_id: Number(document.getElementById('product-select').value),
+                quantity: Number(document.getElementById('new-qty').value)
+            };
+
+            const response = await fetch(`/api/admin/order-details`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                e.target.reset();
+                loadOrderItems();
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error create product');
+            }
+        });
+
+        loadCatalogProducts();
+        loadOrderItems();
+    </script>
+</body>
+</html>

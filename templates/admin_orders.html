@@ -59,6 +59,7 @@
                         <p>Текущий статус: <b>${currentStatusText.toUpperCase()}</b></p>
                         <p>Изменить статус на: ${statusButtons}</p>
                         <p>
+                            <a href="/admin/order-details?id=${order.id}">Детали заказа</a>
                             <button onclick="deleteOrder(${order.id})">Delete Order</button>
                         </p>
                     </div>
@@ -101,7 +102,7 @@
             } else if (response.status === 403) {
                 alert('Error: you not have permission');
             } else {
-                alert('Error update product');
+                alert('Error delete product');
             }
         }
 

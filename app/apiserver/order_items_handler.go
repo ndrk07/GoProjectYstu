@@ -2,6 +2,7 @@ package apiserver
 
 import (
 	"encoding/json"
+	"gowebuiystu/app/model"
 	"html/template"
 	"log"
 	"net/http"
@@ -41,5 +42,64 @@ func (s *server) handleGetOrderItemsById() http.HandlerFunc {
 			log.Println(err)
 			return
 		}
+	}
+}
+
+func (s *server) handleAdminViewOrderItems() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tmpl, err := template.ParseFiles("templates/admin_order_details.html")
+		if err != nil {
+			log.Println(err)
+			return
+		}
+		if err := tmpl.Execute(w, nil); err != nil {
+			log.Println(err)
+			return
+		}
+	}
+}
+
+// create order item
+func (s *server) handleCreateOrderItem() http.HandlerFunc {
+
+	type request struct {
+		OrderID   int `json:"order_id"`
+		ProductID int `json:"product_id"`
+		Quantity  int `json:"quantity"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+
+		product, err := s.store.Product().GetById(req.ProductID)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		orderItem := &model.OrderItem{
+			Order_id:   req.OrderID,
+			Product_id: req.ProductID,
+			Quantity:   req.Quantity,
+			Price:      product.Price,
+		}
+
+		if err := s.store.OrderItem().Create(orderItem); err != nil {
+			log.Println(err)
+			return
+		}
+
+		if err := s.store.OrderItem().NewSum(orderItem.Order_id); err != nil {
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusCreated)
 	}
 }

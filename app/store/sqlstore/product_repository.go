@@ -22,6 +22,24 @@ func (r *ProductRepository) Create(p *model.Product) error {
 	).Scan(&p.ID)
 }
 
+func (r *ProductRepository) GetById(product_id int) (*model.Product, error) {
+	p := &model.Product{}
+
+	if err := r.store.db.QueryRow(
+		"SELECT id, name, quantity, price FROM products WHERE id = $1",
+		product_id,
+	).Scan(
+		&p.ID,
+		&p.Name,
+		&p.Quantity,
+		&p.Price,
+	); err != nil {
+		return nil, err
+	}
+
+	return p, nil
+}
+
 func (r *ProductRepository) GetAllProducts() ([]*model.Product, error) {
 	rows, err := r.store.db.Query("SELECT id, name, quantity, price FROM products ORDER BY id")
 	if err != nil {
