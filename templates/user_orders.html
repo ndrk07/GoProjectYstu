@@ -1,20 +1,26 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Просмотр заказов</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>my orders</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
     <header>
-        <a href="/catalog">← В каталог</a> | 
-        <a href="/cart">Корзина</a>
+        <a href="/" class="brand">Store</a>
+        <nav class="nav-links">
+            <span class="user-menu">
+                <a href="/catalog" class="nav-link">← Catalog</a>
+                <a href="/cart" class="cart-link">Cart</a>
+            </span>
+        </nav>
     </header>
-    <hr>
 
     <main>
-        <h1>Мои заказы</h1>
-        <div id="orders-list">Загрузка заказов...</div>
+        <h1>My Orders</h1>
+        <div id="orders-list" class="orders-list">Loading orders...</div>
     </main>
 
     <script>
@@ -23,12 +29,12 @@
             const response = await fetch('/api/myorders');
 
             if (response.status === 401) {
-                container.innerHTML = '<p>Пожалуйста, войдите в аккаунт для просмотра заказов.</p>';
+                container.innerHTML = '<div class="empty-state">Please <a href="/signin">sign in</a> to view your orders.</div>';
                 return;
             }
 
             if (!response.ok) {
-                container.innerHTML = '<p>Ошибка при загрузке заказов.</p>';
+                container.innerHTML = '<div class="empty-state">Failed to load orders.</div>';
                 return;
             }
 
@@ -36,19 +42,26 @@
             container.innerHTML = '';
 
             if (!orders || orders.length === 0) {
-                container.innerHTML = '<p>У вас пока нет оформленных заказов.</p>';
+                container.innerHTML = '<div class="empty-state">You have no orders yet. <a href="/catalog">Go to catalog</a></div>';
                 return;
             }
 
             orders.forEach(order => {
                 container.innerHTML += `
-                    <div>
-                        <h3>Order #${order.id}</h3>
-                        <p><b>Status:</b> ${order.status}</p>
-                        <p><b>Total Amount:</b> ${order.total_amount} ₽</p>
-                        <a href="/order-details?id=${order.id}">Show details →</a>
+                    <div class="order-card">
+                        <div class="order-card-header">
+                            <h3>Order #${order.id}</h3>
+                            <span class="status-badge status-${order.status}">${order.status}</span>
+                        </div>
+
+                        <div class="order-card-footer">
+                            <div class="order-total">
+                                <span>Total Amount:</span>
+                                <strong>${order.total_amount} ₽</strong>
+                            </div>
+                            <a href="/order-details?id=${order.id}" class="btn-details">Show details →</a>
+                        </div>
                     </div>
-                    <hr>
                 `;
             });
         }

@@ -1,44 +1,50 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Корзина</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>cart</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
     <header>
-        <a href="/">← Вернуться в каталог</a>
+        <a href="/" class="brand">Store</a>
+        <nav class="nav-links">
+            <a href="/catalog" class="nav-link">← Back to Catalog</a>
+        </nav>
     </header>
-    <hr>
 
     <main>
-        <h1>Ваша корзина</h1>
+        <h1>Your Cart</h1>
         
-        <div id="cart-items">Загрузка корзины...</div>
+        <div id="cart-items" class="cart-list">Loading cart...</div>
 
-        <div id="cart-summary" style="display: none;">
-            <h3>Итого: <span id="total-price">0</span> ₽</h3>
-            <button onclick="checkout()">Оформить заказ</button>
+        <div id="cart-summary" class="cart-summary-card" style="display: none;">
+            <div class="summary-row">
+                <span class="summary-label">Total:</span>
+                <span class="summary-total"><span id="total-price">0</span> ₽</span>
+            </div>
+            <button class="btn-green" onclick="checkout()">Place Order</button>
         </div>
     </main>
 
     <script>
         async function loadCart() {
-            // Браузер сам отправит куки вместе с запросом
             const response = await fetch('/api/cart');
+            const container = document.getElementById('cart-items');
+            const summary = document.getElementById('cart-summary');
             
             if (response.status === 401) {
-                document.getElementById('cart-items').innerHTML = '<p>Пожалуйста, войдите в аккаунт.</p>';
+                container.innerHTML = '<div class="empty-state">Please <a href="/signin">sign in</a> to view your cart.</div>';
                 return;
             }
 
             const items = await response.json();
-            const container = document.getElementById('cart-items');
-            const summary = document.getElementById('cart-summary');
             container.innerHTML = '';
 
             if (!items || items.length === 0) {
-                container.innerHTML = '<p>В корзине пока нет товаров.</p>';
+                container.innerHTML = '<div class="empty-state">Your cart is currently empty.</div>';
                 summary.style.display = 'none';
                 return;
             }
@@ -50,27 +56,36 @@
                 totalPrice += itemSum;
 
                 container.innerHTML += `
-                    <div>
-                        <h3>${item.name}</h3>
-                        <p>Цена: ${item.price} ₽</p>
-                        <p>
-                            Количество: 
-                            <button 
-                                onclick="changeQuantity(${item.product_id}, ${item.quantity - 1})" 
-                                ${item.quantity <= 1 ? 'disabled' : ''}
-                            >-</button>
-                            <b> ${item.quantity} </b>
-                            <button onclick="changeQuantity(${item.product_id}, ${item.quantity + 1})">+</button>
-                            <button onclick="deleteItem(${item.product_id})">Delete</button>
-                        </p>
-                        <p>Сумма: <b>${itemSum} ₽</b></p>
+                    <div class="cart-item-card">
+                        <div class="cart-item-info">
+                            <h3>${item.name}</h3>
+                            <p class="cart-item-unit-price">Unit price: ${item.price} ₽</p>
+                        </div>
+
+                        <div class="cart-item-controls">
+                            <div class="qty-control">
+                                <button 
+                                    class="btn-qty" 
+                                    onclick="changeQuantity(${item.product_id}, ${item.quantity - 1})" 
+                                    ${item.quantity <= 1 ? 'disabled' : ''}
+                                >−</button>
+                                <span class="qty-value">${item.quantity}</span>
+                                <button 
+                                    class="btn-qty" 
+                                    onclick="changeQuantity(${item.product_id}, ${item.quantity + 1})"
+                                >+</button>
+                            </div>
+
+                            <div class="cart-item-subtotal">${itemSum} ₽</div>
+
+                            <button class="btn-delete-item" onclick="deleteItem(${item.product_id})">Delete</button>
+                        </div>
                     </div>
-                    <hr>
                 `;
             });
 
             document.getElementById('total-price').textContent = totalPrice;
-            summary.style.display = 'block';
+            summary.style.display = 'flex';
         }
 
         async function deleteItem(itemId) {
@@ -87,13 +102,13 @@
             if (response.ok) {
                 loadCart();
             } else {
-                alert('Ошибка при удалении товара');
+                alert('Failed to delete item');
             }
         }
 
         async function changeQuantity(itemId, newQuantity) {
             if (newQuantity < 1) return;
-            const response = await fetch(`/api/cart`, {
+            const response = await fetch('/api/cart', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
@@ -103,9 +118,9 @@
             });
 
             if (response.ok) {
-                loadCart(); // Перерисовываем корзину с актуальным количеством и суммой
+                loadCart();
             } else {
-                alert('Не удалось обновить количество');
+                alert('Failed to update quantity');
             }
         }
 
@@ -116,12 +131,10 @@
 
             if (response.ok) {
                 const order = await response.json();
-
                 sessionStorage.setItem('lastOrder', JSON.stringify(order));
-                
                 window.location.href = '/order';
             } else {
-                alert('Ошибка при оформлении заказа');
+                alert('Failed to place order');
             }
         }
 

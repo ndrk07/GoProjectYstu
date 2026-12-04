@@ -1,25 +1,34 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Детали заказа</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>order details</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 
     <header>
-        <a href="/myorders">← Назад к списку заказов</a> | 
-        <a href="/catalog">В каталог</a>
+        <a href="/" class="brand">Store</a>
+        <nav class="nav-links">
+            <span class="user-menu">
+                <a href="/myorders" class="nav-link">← Back to Orders</a>
+                <a href="/catalog" class="cart-link">Catalog</a>
+            </span>
+        </nav>
     </header>
-    <hr>
 
     <main>
-        <h1>Состав заказа #<span id="order-number">...</span></h1>
+        <h1>Order #<span id="order-number">...</span> Details</h1>
         
-        <div id="items-list">Загрузка состава заказа...</div>
+        <div id="items-list" class="cart-list">Loading order items...</div>
 
-        <h3 id="total-block" style="display: none;">
-            Итого по заказу: <span id="order-total">0</span> ₽
-        </h3>
+        <div id="total-block" class="cart-summary-card" style="display: none;">
+            <div class="summary-row">
+                <span class="summary-label">Order Total:</span>
+                <span class="summary-total"><span id="order-total">0</span> ₽</span>
+            </div>
+        </div>
     </main>
 
     <script>
@@ -28,9 +37,10 @@
 
         async function loadOrderDetails() {
             const container = document.getElementById('items-list');
+            const totalBlock = document.getElementById('total-block');
 
             if (!orderId) {
-                container.innerHTML = '<p>Не указан номер заказа.</p>';
+                container.innerHTML = '<div class="empty-state">Order ID is not specified.</div>';
                 return;
             }
 
@@ -38,12 +48,18 @@
 
             const response = await fetch(`/api/order-details/${orderId}`);
             if (!response.ok) {
-                container.innerHTML = '<p>Не удалось загрузить детали заказа.</p>';
+                container.innerHTML = '<div class="empty-state">Failed to load order details.</div>';
                 return;
             }
 
             const items = await response.json();
             container.innerHTML = '';
+
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="empty-state">No items found in this order.</div>';
+                totalBlock.style.display = 'none';
+                return;
+            }
 
             let totalSum = 0;
 
@@ -52,18 +68,21 @@
                 totalSum += itemSum;
 
                 container.innerHTML += `
-                    <div>
-                        <h3>${item.name}</h3>
-                        <p>Цена на момент покупки: ${item.price} ₽</p>
-                        <p>Количество: ${item.quantity} шт.</p>
-                        <p>Стоимость: <b>${itemSum} ₽</b></p>
+                    <div class="cart-item-card">
+                        <div class="cart-item-info">
+                            <h3>${item.name}</h3>
+                            <p class="cart-item-unit-price">
+                                Unit price: ${item.price} ₽ × <span class="detail-qty-badge">${item.quantity} pcs</span>
+                            </p>
+                        </div>
+
+                        <div class="cart-item-subtotal">${itemSum} ₽</div>
                     </div>
-                    <hr>
                 `;
             });
 
             document.getElementById('order-total').textContent = totalSum;
-            document.getElementById('total-block').style.display = 'block';
+            totalBlock.style.display = 'flex';
         }
 
         loadOrderDetails();

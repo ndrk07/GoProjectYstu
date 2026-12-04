@@ -1,26 +1,35 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>admin</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <header>
-        <a href="/catalog">← Catalog</a>
-    </header>
-    <hr>
 
-    <h1>Orders</h1>
-    <div id="orders-list">Loading orders...</div>
+    <header>
+        <a href="/" class="brand">Store Admin</a>
+        <nav class="nav-links">
+            <span class="user-menu">
+                <a href="/catalog" class="nav-link">← Catalog</a>
+                <a href="/admin/products" class="cart-link">Manage Products</a>
+            </span>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Manage Orders</h1>
+        <div id="orders-list" class="orders-list">Loading orders...</div>
+    </main>
 
     <script>
-
         const STATUSES = [
             { code: 'new', label: 'New' },
             { code: 'paid', label: 'Paid' },
             { code: 'shipped', label: 'Shipped' },
             { code: 'completed', label: 'Completed' },
-            { code: 'cancelled', label: 'Canceled' }
+            { code: 'cancelled', label: 'Cancelled' }
         ];
 
         async function loadAllOrders() {
@@ -30,12 +39,11 @@
             container.innerHTML = '';
 
             if (!orders || orders.length === 0) {
-                container.innerHTML = '<p>No orders.</p>';
+                container.innerHTML = '<div class="empty-state">No orders found.</div>';
                 return;
             }
 
             orders.forEach(order => {
-
                 const currentStatusObj = STATUSES.find(s => s.code === order.status);
                 const currentStatusText = currentStatusObj ? currentStatusObj.label : order.status;
 
@@ -43,33 +51,50 @@
                     const isCurrent = s.code === order.status;
                     return `
                         <button 
+                            class="btn-status ${isCurrent ? 'active' : ''}"
                             onclick="changeOrderStatus(${order.id}, '${s.code}')" 
                             ${isCurrent ? 'disabled' : ''}
                         >
                             ${isCurrent ? '✓ ' + s.label : s.label}
                         </button>
                     `;
-                }).join(' ');
+                }).join('');
 
                 container.innerHTML += `
-                    <div>
-                        <h3>Order #${order.id}</h3>
-                        <p>User: <b>${order.username}</b> (ID: ${order.user_id})</p>
-                        <p>Total Amount: <b>${order.total_amount} ₽</b></p>
-                        <p>Текущий статус: <b>${currentStatusText.toUpperCase()}</b></p>
-                        <p>Изменить статус на: ${statusButtons}</p>
-                        <p>
-                            <a href="/admin/order-details?id=${order.id}">Детали заказа</a>
-                            <button onclick="deleteOrder(${order.id})">Delete Order</button>
-                        </p>
+                    <div class="order-card">
+                        <div class="order-card-header">
+                            <div>
+                                <h3>Order #${order.id}</h3>
+                                <p class="admin-order-user">User: <strong>${order.username}</strong> (ID: ${order.user_id})</p>
+                            </div>
+                            <span class="status-badge status-${order.status}">${currentStatusText}</span>
+                        </div>
+
+                        <div class="admin-status-bar">
+                            <span class="status-bar-label">Change status:</span>
+                            <div class="status-buttons-group">
+                                ${statusButtons}
+                            </div>
+                        </div>
+
+                        <div class="order-card-footer">
+                            <div class="order-total">
+                                <span>Total Amount:</span>
+                                <strong>${order.total_amount} ₽</strong>
+                            </div>
+
+                            <div class="admin-item-actions">
+                                <a href="/admin/order-details?id=${order.id}" class="btn-details">Order Details →</a>
+                                <button class="btn-delete-item" onclick="deleteOrder(${order.id})">Delete Order</button>
+                            </div>
+                        </div>
                     </div>
-                    <hr>
                 `;
             });
         }
 
         async function changeOrderStatus(orderId, newStatus) {
-            const response = await fetch(`/api/admin/orders`, {
+            const response = await fetch('/api/admin/orders', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
@@ -81,28 +106,28 @@
             if (response.ok) {
                 loadAllOrders();
             } else if (response.status === 403) {
-                alert('Error: you not have permission');
+                alert('Error: you do not have permission');
             } else {
-                alert('Error update product');
+                alert('Error updating order status');
             }
         }
 
         async function deleteOrder(orderId) {
-            const response = await fetch(`/api/admin/orders`, {
+            const response = await fetch('/api/admin/orders', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
-                    id: orderId,
+                    id: orderId
                 })
             });
 
             if (response.ok) {
-                alert(`Order delete`);
+                alert('Order deleted');
                 loadAllOrders();
             } else if (response.status === 403) {
-                alert('Error: you not have permission');
+                alert('Error: you do not have permission');
             } else {
-                alert('Error delete product');
+                alert('Error deleting order');
             }
         }
 

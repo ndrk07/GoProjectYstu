@@ -1,27 +1,51 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>admin</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+
     <header>
-        <a href="/catalog">← Catalog</a>
+        <a href="/" class="brand">Store Admin</a>
+        <nav class="nav-links">
+            <span class="user-menu">
+                <a href="/catalog" class="nav-link">← Catalog</a>
+                <a href="/admin/orders" class="cart-link">Manage Orders</a>
+            </span>
+        </nav>
     </header>
-    <hr>
 
-    <h2>Create New Product</h2>
+    <main>
+        <h1>Manage Products</h1>
 
-    <form id="add-product-form">
-        <p><input type="text" id="prod-name" placeholder="Product name" required></p>
-        <p><input type="number" id="prod-desc" placeholder="Quantity" min="1" required></p>
-        <p><input type="number" id="prod-price" placeholder="Price (₽)" min="1" required></p>
-        <button type="submit">Create Product</button>
-    </form>
+        <section class="admin-section-card">
+            <h2>Create New Product</h2>
+            <form id="add-product-form" class="admin-inline-form">
+                <div class="form-group">
+                    <label for="prod-name">Product Name</label>
+                    <input type="text" id="prod-name" placeholder="e.g. Mechanical Keyboard" required>
+                </div>
 
-    <hr>
-    <h2>Products (Edit)</h2>
-    <div id="products-list">Loading Products...</div>
+                <div class="form-group">
+                    <label for="prod-desc">Quantity</label>
+                    <input type="number" id="prod-desc" placeholder="10" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="prod-price">Price (₽)</label>
+                    <input type="number" id="prod-price" placeholder="5000" min="1" required>
+                </div>
+
+                <button type="submit" class="btn-green">Create Product</button>
+            </form>
+        </section>
+
+        <h2 class="section-title">Existing Products</h2>
+        <div id="products-list" class="admin-list">Loading products...</div>
+    </main>
 
     <script>
         document.getElementById('add-product-form').addEventListener('submit', async (e) => {
@@ -40,13 +64,13 @@
             });
 
             if (response.ok) {
-                alert('Product succesfully create');
+                alert('Product successfully created');
                 e.target.reset();
                 loadProducts();
             } else if (response.status === 403) {
-                alert('Error: you not have permission');
+                alert('Error: you do not have permission');
             } else {
-                alert('Error create product');
+                alert('Error creating product');
             }
         });
 
@@ -57,21 +81,37 @@
             list.innerHTML = '';
 
             if (!products || products.length === 0) {
-                list.innerHTML = '<p>No products.</p>';
+                list.innerHTML = '<div class="empty-state">No products found.</div>';
                 return;
             }
 
             products.forEach(item => {
                 list.innerHTML += `
-                    <div>
-                        <p><b>ID #${item.id}</b></p>
-                        <input type="text" id="name-${item.id}" value="${item.name}" placeholder="Name">
-                        <input type="number" id="qty-${item.id}" value="${item.quantity}" min="0" placeholder="Quantity">
-                        <input type="number" id="price-${item.id}" value="${item.price}" min="1" placeholder="Price">
-                        <button onclick="updateProduct(${item.id})">Сохранить</button>
-                        <button onclick="deleteProduct(${item.id})">Удалить</button>
+                    <div class="admin-item-card">
+                        <div class="admin-item-id">ID #${item.id}</div>
+                        
+                        <div class="admin-item-fields">
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" id="name-${item.id}" value="${item.name}" placeholder="Name">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="number" id="qty-${item.id}" value="${item.quantity}" min="0" placeholder="Quantity">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Price (₽)</label>
+                                <input type="number" id="price-${item.id}" value="${item.price}" min="1" placeholder="Price">
+                            </div>
+                        </div>
+
+                        <div class="admin-item-actions">
+                            <button class="btn-save" onclick="updateProduct(${item.id})">Save</button>
+                            <button class="btn-delete-item" onclick="deleteProduct(${item.id})">Delete</button>
+                        </div>
                     </div>
-                    <hr>
                 `;
             });
         }
@@ -84,41 +124,43 @@
                 price: Number(document.getElementById(`price-${id}`).value)
             };
 
-            const response = await fetch(`/api/admin/products`, {
+            const response = await fetch('/api/admin/products', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
             if (response.ok) {
-                alert(`Product update`);
+                alert('Product updated');
                 loadProducts();
             } else if (response.status === 403) {
-                alert('Error: you not have permission');
+                alert('Error: you do not have permission');
             } else {
-                alert('Error update product');
+                alert('Error updating product');
             }
         }
 
         async function deleteProduct(id) {
-            const response = await fetch(`/api/admin/products`, {
+            
+            const response = await fetch('/api/admin/products', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
-                    id: id,
+                    id: id
                 })
             });
 
             if (response.ok) {
-                alert(`Product delete`);
+                alert('Product deleted');
                 loadProducts();
             } else if (response.status === 403) {
-                alert('Error: you not have permission');
+                alert('Error: you do not have permission');
             } else {
-                alert('Error delete product');
+                alert('Error deleting product');
             }
         }
 
         loadProducts();
     </script>
 </body>
+</html>

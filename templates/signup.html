@@ -1,38 +1,63 @@
 <!DOCTYPE html>
-<html lang="ru">
-    <head>
-        <meta charset="utf-8">
-        <title>Start page</title>
-    </head>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sign up</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
 
-    <body>
-        {{ if .IsAuthenticated }}
-            <span class="user-menu">
-                <strong>You have successfully logged</strong>
-                <a href="/">To Main</a>
-            </span>
-        {{ else }}
-            <form action="signup" method="POST">
-                {{if .HaveError}}
-                    <div style="background-color: #f8d7da; color: #721c24; padding: 10px; margin-bottom: 15px; border-radius: 4px;">
-                    {{.}}
+    <header>
+        <a href="/" class="brand">Store</a>
+        <nav class="nav-links">
+            <a href="/signin" class="nav-link">Sign In</a>
+        </nav>
+    </header>
+
+    <main class="home-wrapper">
+        <div class="auth-card">
+            {{ if .IsAuthenticated }}
+                <h1>Already Signed In</h1>
+                <p class="hero-subtitle">You have successfully logged in to your account.</p>
+                <div class="action-buttons">
+                    <a href="/" class="btn-green">To Main Page</a>
+                </div>
+            {{ else }}
+                <h1>Create Account</h1>
+                <p class="hero-subtitle">Fill in the details below to sign up</p>
+
+                <form action="signup" method="POST" class="auth-form">
+                    {{ if .HaveError }}
+                        <div class="alert-error">
+                            {{ . }}
+                        </div>
+                    {{ end }}
+
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" name="name" placeholder="Enter your name" required>
                     </div>
-                {{end}}
-                <div>
-                    <label for="name">Name</label>
-                    <input type="text" name="name" required>
+
+                    <div class="form-group">
+                        <label for="pw">Password</label>
+                        <input type="password" id="pw" name="pw" placeholder="Create a password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pw_ag">Repeat Password</label>
+                        <input type="password" id="pw_ag" name="pw_ag" placeholder="Repeat your password" required>
+                    </div>
+
+                    <button type="submit" class="btn-green">Sign Up</button>
+                </form>
+
+                <div class="auth-footer">
+                    Already have an account? <a href="signin">Sign In</a>
                 </div>
-                <div>
-                    <label for="pw">Password</label>
-                    <input type="password" name="pw" required>
-                </div>
-                <div>
-                    <label for="pw_ag">Repeat Password</label>
-                    <input type="password" name="pw_ag" required>
-                </div>
-                <input type="submit" value="Sign Up" /><br>
-                <a href="signin">or Sign in</a>
-            </form>
-        {{ end }}
-    </body>
+            {{ end }}
+        </div>
+    </main>
+
+</body>
 </html>

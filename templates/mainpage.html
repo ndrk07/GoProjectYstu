@@ -4,22 +4,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>main page</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+
     <header>
+        <a href="/" class="brand">Store</a>
         <nav class="nav-links">
             {{ if .IsAuthenticated }}
                 <span class="user-menu">
-                    <strong>{{ .User.Name }}</strong>
-                    <a href="/logout" class="logout-btn">Exit Profile</a>
+                    <span class="user-greeting"><strong>{{ .User.Name }}</strong></span>
+                    <a href="/logout" class="logout-btn">Sign Out</a>
                 </span>
             {{ else }}
                 <span class="user-menu">
-                    <a href="/signin">Sign In</a>
-                    <a href="/signup">Sign Up</a>
+                    <a href="/signin" class="nav-link">Sign in</a>
+                    <a href="/signup" class="cart-link">Sign up</a>
                 </span>
             {{ end }}
         </nav>
     </header>
+
+    <main class="home-wrapper">
+        <div class="hero-card">
+            {{ if .IsAuthenticated }}
+                <h1>Welcome, {{ .User.Name }}</h1>
+                <p class="hero-subtitle">You are signed in. Choose what you would like to do:</p>
+
+                <div class="action-buttons">
+                    <a href="/catalog" class="btn-green">Catalog</a>
+                    <a href="/myorders" class="btn-secondary">My Orders</a>
+                    <a href="/logout" class="btn-danger">Sign Out</a>
+                </div>
+            {{ else }}
+                <h1>Welcome</h1>
+                <p class="hero-subtitle">Sign in or create an account to browse the catalog and place orders.</p>
+
+                <div class="action-buttons">
+                    <a href="/signin" class="btn-primary">Sign in</a>
+                    <a href="/signup" class="btn-secondary">Sign up</a>
+                </div>
+            {{ end }}
+        </div>
+    </main>
+
 </body>
 </html>

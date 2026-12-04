@@ -40,6 +40,7 @@ func NewServer(db *sqlstore.Store, sessionStore sessions.Store) *server {
 }
 
 func (s *server) configurate() {
+	s.router.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 	s.router.HandleFunc("/", s.handleStart())
 	// autorization
 	s.router.HandleFunc("/signup", s.handleSignUp())
