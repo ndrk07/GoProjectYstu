@@ -32,11 +32,39 @@
                         <h3>Order #${order.id}</h3>
                         <p>User: <b>${order.username}</b> (ID: ${order.user_id})</p>
                         <p>Total Amount: <b>${order.total_amount} ₽</b></p>
-                        <p>Status: <b>${order.status}</b></p>
+                        <p>
+                            Status: 
+                            <select id="status-${order.id}">
+                                <option value="new" ${order.status === 'new' ? 'selected' : ''}>new (Новый)</option>
+                                <option value="paid" ${order.status === 'paid' ? 'selected' : ''}>paid (Оплачен)</option>
+                                <option value="shipped" ${order.status === 'shipped' ? 'selected' : ''}>shipped (Отправлен)</option>
+                                <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>completed (Выполнен)</option>
+                                <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>cancelled (Отменен)</option>
+                            </select>
+                            <button onclick="updateOrderStatus(${order.id})">Сохранить статус</button>
+                        </p>
                     </div>
                     <hr>
                 `;
             });
+        }
+
+        async function updateOrderStatus(orderId) {
+            const newStatus = document.getElementById(`status-${orderId}`).value;
+
+            const response = await fetch(`/api/admin/orders/${orderId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (response.ok) {
+                alert(`order status update`);
+            } else if (response.status === 403) {
+                alert('Error: you not have permission');
+            } else {
+                alert('Error update product');
+            }
         }
 
         loadAllOrders();

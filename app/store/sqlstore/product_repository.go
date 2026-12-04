@@ -52,7 +52,7 @@ func (r *ProductRepository) Update(p *model.Product) error {
 	}
 
 	line, err := r.store.db.Exec(
-		"UPDATE products SET name = $1, quantity = $2, price = $3 WHERE id = $4 RETURNING id",
+		"UPDATE products SET name = $1, quantity = $2, price = $3 WHERE id = $4",
 		p.Name, p.Quantity, p.Price, p.ID,
 	)
 	if err != nil {

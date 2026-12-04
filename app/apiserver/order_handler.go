@@ -1,11 +1,14 @@
 package apiserver
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"gowebuiystu/app/model"
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 )
 
 func (s *server) handleMyOrders() http.HandlerFunc {
@@ -111,5 +114,38 @@ func (s *server) handleAdminViewOrders() http.HandlerFunc {
 			log.Println(err)
 			return
 		}
+	}
+}
+
+func (s *server) handleUpdateOrder() http.HandlerFunc {
+
+	type request struct {
+		Status string `json:"status"`
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		orderID, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		req := &request{}
+
+		if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+			log.Println(err)
+			return
+		}
+
+		if err := s.store.Order().UpdateStatus(orderID, req.Status); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				log.Println("error no rows update")
+				return
+			}
+			log.Println(err)
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
 	}
 }

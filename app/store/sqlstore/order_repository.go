@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"database/sql"
 	"errors"
 	"gowebuiystu/app/model"
 )
@@ -146,4 +147,25 @@ func (r *OrderRepository) GetOrders() ([]*OrderView, error) {
 	}
 
 	return orders, nil
+}
+
+// order update
+func (r *OrderRepository) UpdateStatus(order_id int, status string) error {
+	line, err := r.store.db.Exec(
+		"UPDATE orders SET status = $1 WHERE id = $2",
+		status, order_id,
+	)
+	if err != nil {
+		return err
+	}
+
+	updateLines, err := line.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if updateLines == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }

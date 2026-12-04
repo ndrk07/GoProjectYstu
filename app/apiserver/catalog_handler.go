@@ -11,12 +11,6 @@ import (
 	"strconv"
 )
 
-type request struct {
-	Name     string  `json:"name"`
-	Quantity int     `json:"quantity"`
-	Price    float64 `json:"price"`
-}
-
 // see catalog
 func (s *server) handleCatalog() http.HandlerFunc {
 	tmpl, err := template.ParseFiles("templates/catalog.html")
@@ -66,6 +60,13 @@ func (s *server) handleAdminCatalog() http.HandlerFunc {
 
 // admin create product
 func (s *server) handleCreateProductCatalog() http.HandlerFunc {
+
+	type request struct {
+		Name     string  `json:"name"`
+		Quantity int     `json:"quantity"`
+		Price    float64 `json:"price"`
+	}
+
 	return func(w http.ResponseWriter, r *http.Request) {
 		req := &request{}
 
@@ -90,6 +91,13 @@ func (s *server) handleCreateProductCatalog() http.HandlerFunc {
 }
 
 func (s *server) handleUpdateProductCatalog() http.HandlerFunc {
+
+	type request struct {
+		Name     string  `json:"name"`
+		Quantity int     `json:"quantity"`
+		Price    float64 `json:"price"`
+	}
+
 	return func(w http.ResponseWriter, r *http.Request) {
 		productID, err := strconv.Atoi(r.PathValue("id"))
 		if err != nil {
